@@ -49,7 +49,7 @@ describe('회차', () => {
 
   test('마감이 지나면 열린 회차에서 빠진다', () => {
     expect(openEditions(new Date('2026-11-20T00:00:00+09:00')).map((e) => e.id)).toContain('2026')
-    expect(openEditions(new Date('2026-12-07T00:00:00+09:00')).map((e) => e.id)).not.toContain('2026')
+    expect(openEditions(new Date('2026-12-14T00:00:00+09:00')).map((e) => e.id)).not.toContain('2026')
   })
 })
 

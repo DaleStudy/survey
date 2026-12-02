@@ -24,7 +24,7 @@ export const EDITIONS: Edition[] = ([
     title: '2026 달레 스터디 개발자 설문조사',
     survey: true,
     opensAt: '2026-11-16',
-    closesAt: '2026-12-06T23:59:59+09:00',
+    closesAt: '2026-12-13T23:59:59+09:00',
     resultsAt: '2026-12-21',
     deleteAt: '2027-12-31',
     devTypes: true,
