@@ -33,6 +33,9 @@ export const Route = createFileRoute('/$edition/survey')({
 
 // 하나만 고르는 문항은 고른 걸 잠깐 보여 준 뒤 다음 문항으로 넘긴다
 const AUTO_ADVANCE_MS = 300
+// 고른 뒤 습관처럼 누른 "다음"이 넘어온 문항에 눌려 선택 문항을 건너뛰지 않게, 자동으로 넘어온 직후에는 다음·건너뛰기를 받지 않는다.
+// 문항을 읽고 누르는 클릭은 이보다 늦다.
+const AFTER_AUTO_ADVANCE_MS = 800
 
 const page: React.CSSProperties = {
   minHeight: '100vh',
@@ -246,6 +249,7 @@ function Survey() {
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
   const [turnstileReset, setTurnstileReset] = useState(0)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const autoAdvancedAt = useRef(0)
   // 응답을 마치면 브라우저에서 계산해 보여 준다. 서버에는 보내지 않는다.
   const [devType, setDevType] = useState<DevType>()
   // 그리기 전에 화면을 정해야 빈 화면이 깜빡이지 않는다
@@ -332,8 +336,14 @@ function Survey() {
     const next = { ...answers, [current.id]: code }
     update(next)
     // 기타는 직접 적을 수 있게 머문다
-    if (code !== OTHER) timer.current = setTimeout(() => advance(next), AUTO_ADVANCE_MS)
+    if (code !== OTHER)
+      timer.current = setTimeout(() => {
+        autoAdvancedAt.current = Date.now()
+        advance(next)
+      }, AUTO_ADVANCE_MS)
   }
+
+  const justAutoAdvanced = () => Date.now() - autoAdvancedAt.current < AFTER_AUTO_ADVANCE_MS
 
   function toggle(code: string) {
     if (!current) return
@@ -547,6 +557,7 @@ function Survey() {
                   size="lg"
                   fullWidth
                   onClick={() => {
+                    if (justAutoAdvanced()) return
                     const { [current.id]: _, ...rest } = answers
                     update(rest)
                     advance(rest)
@@ -563,6 +574,7 @@ function Survey() {
                 fullWidth
                 loading={phase === 'sending'}
                 onClick={() => {
+                  if (justAutoAdvanced()) return
                   if (current.required && isEmpty(value)) {
                     setError(current.type === 'multi' ? '하나 이상 골라 주세요.' : current.type === 'long' ? '내용을 적어 주세요.' : '답을 하나 골라 주세요.')
                     return
