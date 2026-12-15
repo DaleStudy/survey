@@ -604,7 +604,7 @@
       "order": "ordinal",
       "shown": 29,
       "answered": 29,
-      "hidden": true,
+      "hidden": false,
       "options": [
         {
           "code": "prime",
@@ -1328,7 +1328,7 @@
       "order": "ordinal",
       "shown": 19,
       "answered": 19,
-      "hidden": true,
+      "hidden": false,
       "options": [
         {
           "code": "lt_3",
@@ -1365,7 +1365,7 @@
       "order": "ordinal",
       "shown": 19,
       "answered": 19,
-      "hidden": true,
+      "hidden": false,
       "options": [
         {
           "code": "0",
@@ -1408,7 +1408,7 @@
       "order": "nominal",
       "shown": 19,
       "answered": 19,
-      "hidden": true,
+      "hidden": false,
       "options": [
         {
           "code": "coding_test",
@@ -2259,7 +2259,7 @@
       "order": "nominal",
       "shown": 14,
       "answered": 14,
-      "hidden": true,
+      "hidden": false,
       "options": [
         {
           "code": "ios_native",
@@ -2308,7 +2308,7 @@
       "order": "nominal",
       "shown": 26,
       "answered": 26,
-      "hidden": true,
+      "hidden": false,
       "options": [
         {
           "code": "llm_app",

@@ -1,8 +1,11 @@
 import { visibleQuestions } from '@/questions/logic'
 import { type Answers, type OptionOrder, type Question, type QuestionType, SCALE_POINTS } from '@/questions/survey'
 
-// 응답자가 이보다 적은 문항은 결과에서 숨긴다 (개인정보 조사의 k 출발점)
+// 집단별 보기에서 답한 사람이 이보다 적은 칸은 숨긴다 (개인정보 조사의 k 출발점).
+// 집단과 연봉 같은 답이 엮이면 누군지 짐작하기 쉬워서 엄격하게 둔다. 전체 보기에서는 이보다 적으면 오차가 크다고 알린다.
 export const MIN_GROUP = 30
+// 전체 보기에서 답한 사람이 이보다 적은 문항은 숨긴다. 문항 하나의 분포는 다른 답과 엮이지 않아 짐작할 단서가 적어서 집단보다 낮게 둔다.
+export const MIN_ANSWERED = 10
 
 export interface OptionStat {
   code: string
@@ -226,7 +229,7 @@ export function aggregate(questions: Question[], responses: Answers[], edition: 
       order: q.order,
       shown: shownTo.length,
       answered,
-      hidden: answered < MIN_GROUP,
+      hidden: answered < MIN_ANSWERED,
       options,
       mean,
       scale: q.scale ? { min: q.scale.min.label, max: q.scale.max.label } : undefined,

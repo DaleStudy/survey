@@ -3,7 +3,7 @@ import { CopyStatus } from '@/components/CopyStatus'
 import { CompareChart, ResultChart } from '@/components/ResultChart'
 import { SITE_URL } from '@/lib/og'
 import { useShare } from '@/lib/useShare'
-import { type Breakdown, MIN_GROUP, type QuestionStat } from '@/results/aggregate'
+import { type Breakdown, MIN_ANSWERED, MIN_GROUP, type QuestionStat } from '@/results/aggregate'
 import { type ComparisonView, groupedLines } from '@/results/comparisons'
 import { displayOptions } from '@/results/order'
 
@@ -21,7 +21,7 @@ export function QuestionResult({ q, breakdown, edition }: { q: QuestionStat; bre
           <Heading level={3} size={5} wordBreak="cjk" style={{ fontSize: '1.0625rem', lineHeight: 1.5 }}>
             {q.label}
           </Heading>
-          <Text>응답자가 {MIN_GROUP}명보다 적어서 숨겼어요. 누가 답했는지 알아볼 수 없게 하려고요.</Text>
+          <Text>응답자가 {MIN_ANSWERED}명보다 적어서 숨겼어요. 누가 답했는지 알아볼 수 없게 하려고요.</Text>
         </div>
       </article>
     )
@@ -35,6 +35,7 @@ export function QuestionResult({ q, breakdown, edition }: { q: QuestionStat; bre
           </Heading>
           <Text size="sm" muted>
             {q.answered.toLocaleString()}명이 답했어요.{q.type === 'multi' ? ' 여러 개 고를 수 있어서 합이 100%를 넘어요.' : ''}
+            {q.answered < MIN_GROUP ? ' 답한 사람이 적어서 비율의 오차가 커요.' : ''}
           </Text>
         </div>
         <div style={{ display: 'flex', gap: 'var(--spacing-16)', alignItems: 'flex-start', marginLeft: 'auto' }}>

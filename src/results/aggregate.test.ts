@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { questionsFor } from '@/questions/survey'
-import { BREAKDOWNS, MIN_GROUP, aggregate, marginOfError, shownBreakdowns } from './aggregate'
+import { BREAKDOWNS, MIN_ANSWERED, MIN_GROUP, aggregate, marginOfError, shownBreakdowns } from './aggregate'
 
 const QUESTIONS = questionsFor('2026')!
 
@@ -26,9 +26,12 @@ describe('aggregate', () => {
     expect(criteria.reduce((s, o) => s + o.share, 0)).toBeGreaterThan(1)
   })
 
-  test(`답한 사람이 ${MIN_GROUP}명보다 적은 문항은 숨긴다`, () => {
+  test(`답한 사람이 ${MIN_ANSWERED}명보다 적은 문항은 숨긴다`, () => {
     expect(stat('status').hidden).toBe(false)
-    expect(stat('job_satisfaction').hidden).toBe(true)
+    // 현업 20명만 답했지만 문항은 숨기지 않는다
+    expect(stat('job_satisfaction').hidden).toBe(false)
+    const few = aggregate(QUESTIONS, [...many(student, 40), ...many(employed, MIN_ANSWERED - 1)], '2025', true)
+    expect(few.questions.find((q) => q.id === 'job_satisfaction')?.hidden).toBe(true)
   })
 
   test('척도 문항은 평균을 낸다', () => {
