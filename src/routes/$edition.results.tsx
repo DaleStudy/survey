@@ -11,6 +11,7 @@ import { sectionIcon } from '@/questions/sectionIcons'
 import { RESULTS } from '@/results'
 import { type Breakdown, MIN_GROUP, type ResultSet } from '@/results/aggregate'
 import { comparisonViews } from '@/results/comparisons'
+import { HIGHLIGHTS, type Highlight } from '@/results/highlights'
 import { distribution } from '@/results/position'
 
 // 화면은 집계(src/results/<회차>.json)만 읽는다. 원본 응답은 여기로 오지 않는다.
@@ -166,6 +167,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
   const breakdown = result.breakdowns.find((b) => b.id === by)
   const sections = [...new Map(result.questions.map((q) => [q.sectionId, q.section]))]
   const comparisons = useMemo(() => comparisonViews(result), [result])
+  const highlights = HIGHLIGHTS[result.edition] ?? []
   // 연봉 문항을 숨겼으면(응답자가 적으면) 나와 비교하기를 두지 않는다
   const canCompare = distribution(result) !== undefined
   const active = useActiveSection([...sections.map(([id]) => id), ...(comparisons.length ? ['compare'] : []), ...(canCompare ? ['me'] : []), 'method'])
@@ -203,6 +205,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
             <Figure label="문항" value={`${result.questions.length}개`} />
             <Figure label="주제" value={`${sections.length}가지`} />
           </dl>
+          {highlights.length > 0 && <Highlights highlights={highlights} />}
         </section>
 
         <div style={{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--colors-app-bg)', borderTop: rule, borderBottom: rule }}>
@@ -333,6 +336,33 @@ function SectionTitle({ id, icon, children }: { id: string; icon: React.Componen
         {children}
       </Heading>
     </div>
+  )
+}
+
+// 발견마다 근거 차트로 내려가는 링크를 단다. 차트 카드의 id 가 공유 차트 id 와 같다.
+function Highlights({ highlights }: { highlights: Highlight[] }) {
+  return (
+    <section aria-labelledby="highlights-title" style={{ width: '100%', marginTop: 'var(--spacing-20)', display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)' }}>
+      <Heading level={2} size={4} id="highlights-title">
+        핵심 발견
+      </Heading>
+      <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 'var(--spacing-16)' }}>
+        {highlights.map((h) => (
+          <li key={h.title} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)', padding: '20px 24px', borderRadius: 'var(--radii-lg)', border: rule }}>
+            <Heading level={3} size={5} wordBreak="cjk" style={{ fontSize: '1.0625rem', lineHeight: 1.5 }}>
+              {h.title}
+            </Heading>
+            <Text style={{ flex: 1, lineHeight: 1.75 }}>{h.text}</Text>
+            <a
+              href={`#${h.chart}`}
+              style={{ display: 'inline-flex', gap: 'var(--spacing-4)', alignItems: 'center', alignSelf: 'flex-start', minHeight: 44, color: 'var(--colors-fg-brand)', fontWeight: 600, textDecoration: 'none' }}
+            >
+              차트 보기 <Icon name="chevronRight" size="sm" />
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }
 
