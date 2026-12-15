@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { QuestionStat } from './aggregate'
-import { displayOptions } from './order'
+import { questionsFor } from '@/questions/survey'
+import { MAX_STEPS, displayOptions, stackBands } from './order'
 
 const stat = (order: QuestionStat['order'], shares: [string, number][]): QuestionStat => ({
   id: 'q',
@@ -42,5 +43,30 @@ describe('결과 선택지 순서', () => {
     const q = stat('nominal', [['a', 0.1], ['b', 0.9]])
     displayOptions(q)
     expect(q.options.map((o) => o.code)).toEqual(['a', 'b'])
+  })
+})
+
+describe('집단별 누적 막대의 칸', () => {
+  test('순서 있는 단일 선택만 쌓고, 순서 밖의 선택지는 따로 둔다', () => {
+    expect(stackBands(stat('nominal', [['a', 0.5], ['b', 0.5]]))).toBeUndefined()
+    const bands = stackBands(stat('ordinal', [['low', 0.3], ['high', 0.5], ['no_answer', 0.2]]))
+    expect(bands?.steps.map((b) => b.codes)).toEqual([['low'], ['high']])
+    expect(bands?.residual.map((b) => b.codes)).toEqual([['no_answer']])
+  })
+
+  test('단계가 너무 많으면 쌓지 않는다', () => {
+    const many = Array.from({ length: MAX_STEPS + 1 }, (_, i): [string, number] => [`s${i}`, 1 / (MAX_STEPS + 1)])
+    expect(stackBands(stat('ordinal', many))).toBeUndefined()
+  })
+
+  // 묶은 구간이 선택지를 빠뜨리거나 두 번 세면 막대의 합이 100% 가 아니게 된다
+  test('2026 문항: 칸이 순서 밖의 선택지를 뺀 모든 선택지를 한 번씩 덮는다', () => {
+    for (const q of questionsFor('2026')!) {
+      if (q.type !== 'single') continue
+      const options = q.options.map((o) => ({ code: o.code, label: o.label, count: 0, share: 0 }))
+      const bands = stackBands({ ...stat(q.order, []), id: q.id, options })
+      if (!bands) continue
+      expect([...bands.steps, ...bands.residual].flatMap((b) => b.codes).sort()).toEqual(q.options.map((o) => o.code).sort())
+    }
   })
 })

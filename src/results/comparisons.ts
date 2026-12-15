@@ -9,7 +9,8 @@ export interface Comparison {
   questions: { id: string; name: string }[]
   // grouped: 같은 code 를 한 줄에 나란히 놓는다. 줄과 순서는 첫 문항을 따르고, 뒤 문항의 선택지는 모두 첫 문항에 있어야 한다.
   // diverging: code 가 다른 두 문항을 첫 문항은 왼쪽, 둘째 문항은 오른쪽으로 뻗게 그린다.
-  layout: 'grouped' | 'diverging'
+  // dumbbell: grouped 처럼 줄을 맞추되, 두 문항의 값을 점으로 찍고 선으로 잇는다. 두 문항일 때만 쓰고, 두 값의 간격이 이야기일 때 고른다.
+  layout: 'grouped' | 'diverging' | 'dumbbell'
   // 비율을 그대로 견주기 어려운 이유(고른 개수, 기준 기간 등)
   note?: string
 }
@@ -52,7 +53,7 @@ const COMPARISONS_2026: Comparison[] = [
       { id: 'main_language', name: '가장 많이 쓴 언어' },
       { id: 'want_language', name: '써 보고 싶은 언어' },
     ],
-    layout: 'grouped',
+    layout: 'dumbbell',
     note: '가장 많이 쓴 언어는 하나만, 써 보고 싶은 언어는 2개까지 골랐어요.',
   },
 ]
