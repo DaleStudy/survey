@@ -8,6 +8,29 @@ export interface Highlight {
 
 // 회차 ID → 핵심 발견
 export const HIGHLIGHTS: Record<string, Highlight[]> = {
+  // 응답자 126명이라 비율에 ±9%p쯤 오차가 있다. 그보다 작은 차이로 순위를 매기지 않는다.
+  '2026': [
+    {
+      title: 'AI가 코드 대부분을 써요',
+      text: 'AI 코딩 도구를 매일 쓴다는 답이 90%였어요. AI 도구를 쓰는 사람 중 54%는 지난 한 달 동안 낸 코드의 90% 이상을 AI가 썼다고 답했어요.',
+      chart: 'ai_code_share',
+    },
+    {
+      title: '빨라졌지만 검토할 코드도 늘었어요',
+      text: 'AI 도구를 쓰고 나서 84%가 작업 속도가 빨라졌다고 했어요. 그런데 54%는 검토할 코드가 늘었고, 48%는 실력이 줄어드는 것 같다고 답했어요.',
+      chart: 'compare-ai',
+    },
+    {
+      title: '절반이 AI가 바꿀 일자리를 고민해요',
+      text: '요즘 커리어 고민으로 50%가 AI가 바꿀 일자리를 꼽았어요. 앞으로 1년 안에 일 대부분을 AI에게 맡기고 감독하게 될 것 같다는 답도 55%였어요.',
+      chart: 'career_concern',
+    },
+    {
+      title: 'Rust를 써 보고 싶어 해요',
+      text: '지난 1년 동안 Rust를 가장 많이 썼다는 사람은 4%였지만, 내년에 더 써 보고 싶은 언어로는 39%가 Rust를 골랐어요.',
+      chart: 'compare-language',
+    },
+  ],
   // 예시 회차(scripts/sample-results.ts)의 가짜 응답으로 쓴 것
   '2025': [
     {

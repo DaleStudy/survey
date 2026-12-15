@@ -17,5 +17,6 @@ export const SAMPLE_RESULTS: Record<string, ResultEntry> = {
 
 // 운영 빌드에서는 DEV 분기가 사라져서 예시 집계가 번들에 들어가지 않는다
 export const RESULTS: Record<string, ResultEntry> = {
+  '2026': { total: 126, load: () => import('./2026.json').then(json) },
   ...(import.meta.env.DEV ? SAMPLE_RESULTS : {}),
 }

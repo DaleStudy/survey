@@ -189,6 +189,16 @@ function breakdown(questions: Question[], responses: Answers[], spec: (typeof BR
   }
 }
 
+// 결과 화면에서 고를 수 있는 집단 기준. 숨기지 않은 집단이 둘보다 적으면 견줄 것이 없어서 뺀다.
+export function shownBreakdowns(result: ResultSet): Breakdown[] {
+  return result.breakdowns.filter((b) => b.groups.filter((g) => g.count >= MIN_GROUP).length >= 2)
+}
+
+// 비율의 95% 오차 범위(최대값, 비율이 50%일 때). 결과 화면이 응답자 수와 함께 알린다.
+export function marginOfError(n: number): number {
+  return 1.96 * Math.sqrt(0.25 / n)
+}
+
 // 화면은 이 집계만 읽는다. 원본 응답은 공개 페이지로 넘어가지 않는다.
 export function aggregate(questions: Question[], responses: Answers[], edition: string, sample: boolean): ResultSet {
   const visible = responses.map((r) => new Set(visibleQuestions(questions, r).map((v) => v.id)))
