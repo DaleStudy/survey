@@ -24,7 +24,9 @@ export const RESULTS: Record<string, ResultEntry> = {
 
 // 화면이 보는 결과. 등록한 집계라도 회차의 공개일 전에는 없는 것으로 본다(결과 화면은 예고 화면을, 차트 공유 페이지는 404 를 보인다).
 // 저장소가 공개라 집계 파일 자체는 머지하면 GitHub 에서 보인다. 막는 것은 사이트에 나오는 시점이다.
+// PR 미리보기는 공개 전에 결과 화면을 확인하는 곳이라 날짜와 상관없이 보여 준다(VITE_PREVIEW, preview.yml).
 export function publishedResult(editionId: string, now: Date = new Date()): ResultEntry | undefined {
   const edition = findEdition(editionId)
-  return edition && isPublished(edition, now) ? RESULTS[editionId] : undefined
+  if (!edition) return undefined
+  return import.meta.env.VITE_PREVIEW === 'true' || isPublished(edition, now) ? RESULTS[editionId] : undefined
 }
