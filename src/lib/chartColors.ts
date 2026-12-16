@@ -13,3 +13,15 @@ export const CATEGORICAL = ['#5333e1', '#eb6834', '#1baf7a', '#1f88d9', '#8a6d00
 export const LIKERT = ['#d9531e', '#f3a07c', '#dde3e6', '#9d8cf0', '#5333e1']
 // 척도 막대 칸 안의 비율 글자. 칸 색마다 4.5:1 을 넘는 색이다(흰 글자는 진한 주황 위에서 4.0:1 이라 쓰지 않는다).
 export const LIKERT_TEXT = ['#000000', '#3a1a0c', '#363c43', '#1d1147', '#fdfdff']
+// 순서가 있는 선택지를 한 막대에 쌓을 때: 보라 한 색의 밝기 7단계(밝음 → 진함). 단계가 적으면 고르게 건너 쓴다(ordinalSteps).
+// 밝은 끝도 바탕과 2:1 을 넘는다.
+export const SEQUENTIAL = ['#9c95fe', '#877ded', '#7365dc', '#604ccb', '#4e38ae', '#3d2591', '#2d1175']
+// 위 단계마다 칸 안의 비율 글자. 둘 중 대비가 높은 쪽이다(앞 세 단계는 검정 4.6:1 이상, 뒤 네 단계는 흰색 6.2:1 이상).
+export const SEQUENTIAL_TEXT = ['#000000', '#000000', '#000000', '#ffffff', '#ffffff', '#ffffff', '#ffffff']
+// "답하지 않을게요"처럼 순서 밖의 선택지 칸. 척도의 보통 칸과 같은 회색이다.
+export const RESIDUAL_FILL = LIKERT[2]
+
+export function ordinalSteps(n: number): { fill: string; text: string }[] {
+  const at = (i: number) => (n === 1 ? SEQUENTIAL.length - 1 : Math.round((i * (SEQUENTIAL.length - 1)) / (n - 1)))
+  return Array.from({ length: n }, (_, i) => ({ fill: SEQUENTIAL[at(i)], text: SEQUENTIAL_TEXT[at(i)] }))
+}

@@ -1,4 +1,4 @@
-import { barX, colorLegend, colorLegendItems, defineChart, group, stack, text } from '@tanstack/charts'
+import { barX, colorLegend, colorLegendItems, defineChart, dot, group, link, stack, text } from '@tanstack/charts'
 import { Chart, type ChartDefinition } from '@tanstack/charts/react'
 import { scaleBand } from '@tanstack/charts/scales/band'
 import { scaleLinear } from '@tanstack/charts/scales/linear'
@@ -6,14 +6,16 @@ import { scaleOrdinal } from '@tanstack/charts/scales/ordinal'
 import { tooltip } from '@tanstack/charts/tooltip'
 import { Text } from 'daleui'
 import { useMemo } from 'react'
-import type { Breakdown, QuestionStat } from '@/results/aggregate'
+import type { Breakdown, GroupStat, QuestionStat } from '@/results/aggregate'
 import { type ComparisonView, groupedLines } from '@/results/comparisons'
 import { SCALE_POINTS } from '@/questions/survey'
-import { displayOptions } from '@/results/order'
-import { BRAND, CATEGORICAL, LIKERT, LIKERT_TEXT, ORDINAL } from '@/lib/chartColors'
+import { type Band, displayOptions, stackBands } from '@/results/order'
+import { BRAND, CATEGORICAL, LIKERT, LIKERT_TEXT, ORDINAL, RESIDUAL_FILL, ordinalSteps } from '@/lib/chartColors'
 
 // 이보다 좁은 칸에는 비율을 적지 않는다. 글자가 칸 밖으로 넘친다.
 const LIKERT_LABEL_MIN = 0.08
+// 집단별 누적 막대는 칸이 더 잘게 나뉘어서, 휴대폰 너비에서 이웃한 비율 글자가 붙지 않게 기준을 높인다
+const STACK_LABEL_MIN = 0.15
 
 const percent = (share: number) => `${Math.round(share * 100)}%`
 
@@ -101,6 +103,47 @@ function groupedBars(
   }
 }
 
+// 순서 있는 단일 선택 문항을 집단마다 한 막대에 쌓는다(합이 100%). 집단끼리 분포가 어디로 치우쳤는지 견주기 쉽다.
+// 칸 색은 보라 한 색의 밝기 단계이고, 순서 밖의 선택지("답하지 않을게요" 등)는 끝에 회색으로 둔다.
+function stackedBars(
+  bands: { steps: Band[]; residual: Band[] },
+  groups: { label: string; shares: GroupStat['shares'] }[],
+): { definition: ChartDefinition<any, any, any>; height: number } {
+  const colors = [...ordinalSteps(bands.steps.length), ...bands.residual.map(() => ({ fill: RESIDUAL_FILL, text: '#000000' }))]
+  const all = [...bands.steps, ...bands.residual]
+  const order = all.map((b) => b.label)
+  const rows = groups.flatMap((g) => {
+    let start = 0
+    return all.map((b, i) => {
+      const share = b.codes.reduce((sum, code) => sum + (g.shares[code] ?? 0), 0)
+      const row = { label: g.label, share, series: b.label, at: start + share / 2, text: colors[i].text }
+      start += share
+      return row
+    })
+  })
+  return {
+    height: groups.length * 44 + 120,
+    definition: defineChart({
+      marks: [
+        barX(rows, { x: 'share', y: 'label', z: 'series', color: 'series', stroke: '#ffffff', strokeWidth: 2, layout: stack({ order }) }),
+        text(
+          rows.filter((r) => r.share >= STACK_LABEL_MIN),
+          { x: 'at', y: 'label', key: (d) => `${d.label}:${d.series}`, text: (d) => percent(d.share), anchor: 'middle', fill: (d) => d.text, fontSize: 12, fontWeight: 700 },
+        ),
+      ],
+      scales: {
+        x: { scale: scaleLinear().domain([0, 1]), axis: { ticks: { format: percent } }, grid: true },
+        y: { scale: () => scaleBand<string>().padding(0.25) },
+      },
+      color: {
+        scale: scaleOrdinal<string, string>().domain(order).range(colors.map((c) => c.fill)),
+        legend: colorLegend({ placement: 'top', items: colorLegendItems({ justify: 'start', gap: 16 }) }),
+      },
+      tooltip: { use: tooltip, items: [{ channel: 'x', label: '비율', text: (p) => percent(p.datum.share) }, 'group'] },
+    }),
+  }
+}
+
 export function ResultChart({ q, breakdown }: { q: QuestionStat; breakdown?: Breakdown }) {
   const groups = breakdown?.questions[q.id]
   const visibleGroups = groups?.filter((g) => !g.hidden) ?? []
@@ -155,6 +198,9 @@ export function ResultChart({ q, breakdown }: { q: QuestionStat; breakdown?: Bre
 
     // 차트와 "표로 보기"가 같은 순서를 쓴다 (src/results/order.ts)
     const options = displayOptions(q)
+
+    const bands = groups && stackBands(q)
+    if (bands) return stackedBars(bands, visibleGroups.map((g) => ({ label: groupLabel(g.group), shares: g.shares })))
 
     if (groups) {
       return groupedBars(
@@ -239,9 +285,64 @@ function divergingBars(view: ComparisonView): { definition: ChartDefinition<any,
   }
 }
 
+// 같은 선택지를 두 문항이 얼마나 골랐는지 두 점과 그 사이 선으로 그린다. 두 값의 간격이 이야기일 때 쓴다(쓴 언어 → 써 보고 싶은 언어).
+// 큰 쪽 비율은 점 오른쪽에 적고, 반올림해 같으면 하나만 적는다. 작은 쪽은 점 왼쪽에 적되, 0 에 가까워 왼쪽에 자리가 없으면 간격이 넓을 때만 선 안쪽에 적고 아니면 뺀다.
+// 기준은 x축 길이에 대한 비율이고, 휴대폰 너비에서 "10%" 한 개가 들어갈 만큼이다. 뺀 값은 툴팁과 표로 보기에 있다.
+const DUMBBELL_LABEL_ROOM = 0.14
+const DUMBBELL_GAP_ROOM = 0.2
+
+function dumbbells(view: ComparisonView): { definition: ChartDefinition<any, any, any>; height: number } {
+  const names = view.series.map((s) => s.name)
+  const lines = groupedLines(view)
+  const shares = lines.flatMap((l) => l.shares.filter((share) => share !== undefined))
+  const domainMax = Math.max(0.01, ...shares) * 1.18
+  const points = lines.flatMap((l) =>
+    l.shares.flatMap((share, i) => (share === undefined ? [] : [{ label: l.label, share, series: names[i], other: l.shares[1 - i], second: i === 1 }])),
+  )
+  const labelSide = (p: (typeof points)[number]): 'start' | 'end' | undefined => {
+    if (p.other === undefined) return 'start'
+    // 반올림한 비율이 같으면 두 점이 겹치므로 글자도 하나만 적는다
+    if (percent(p.share) === percent(p.other)) return p.second ? 'start' : undefined
+    if (p.share > p.other) return 'start'
+    if (p.share / domainMax >= DUMBBELL_LABEL_ROOM) return 'end'
+    if ((p.other - p.share) / domainMax >= DUMBBELL_GAP_ROOM) return 'start'
+    return undefined
+  }
+  const spans = lines.filter((l) => l.shares.every((share) => share !== undefined)).map((l) => ({ label: l.label, from: l.shares[0]!, to: l.shares[1]! }))
+  return {
+    height: lines.length * 32 + 80,
+    definition: defineChart({
+      marks: [
+        link(spans, { x1: 'from', x2: 'to', y1: 'label', y2: 'label', stroke: '#c9d0d5', strokeWidth: 3 }),
+        dot(points, { x: 'share', y: 'label', z: 'series', color: 'series', key: (d) => `${d.label}:${d.series}`, r: 6, stroke: '#ffffff', strokeWidth: 2 }),
+        ...(['start', 'end'] as const).map((anchor) =>
+          text(
+            points.filter((p) => labelSide(p) === anchor),
+            { x: 'share', y: 'label', key: (d) => `${d.label}:${d.series}:t`, text: (d) => percent(d.share), anchor, dx: anchor === 'end' ? -10 : 10, fontSize: 12 },
+          ),
+        ),
+      ],
+      scales: {
+        x: { scale: scaleLinear().domain([0, domainMax]), grid: true, axis: { ticks: { format: percent } } },
+        y: { scale: () => scaleBand<string>().padding(0.2) },
+      },
+      color: {
+        // 숨긴 문항이 있어도 색이 바뀌지 않게 묶음의 모든 문항으로 정한다
+        scale: scaleOrdinal<string, string>().domain(view.comparison.questions.map((q) => q.name)).range(CATEGORICAL),
+        legend: colorLegend({ placement: 'top', items: colorLegendItems({ justify: 'start', gap: 20 }) }),
+      },
+      tooltip: {
+        use: tooltip,
+        items: [{ channel: 'x', label: '비율', text: (p) => ('share' in p.datum ? percent(p.datum.share) : `${percent(p.datum.from)} → ${percent(p.datum.to)}`) }, 'group'],
+      },
+    }),
+  }
+}
+
 export function CompareChart({ view }: { view: ComparisonView }) {
   const { definition, height } = useMemo(() => {
     if (view.comparison.layout === 'diverging') return divergingBars(view)
+    if (view.comparison.layout === 'dumbbell') return dumbbells(view)
     // 숨긴 문항이 있어도 남은 문항의 색이 바뀌지 않게 묶음의 모든 문항으로 색을 정한다
     const domain = view.comparison.questions.map((q) => q.name)
     return groupedBars(

@@ -28,7 +28,8 @@ const fontFiles = await pretendard(out)
 
 type Bar = { share?: number; color: string }
 type Line = { label: string; bars: Bar[] }
-type Picture = { subtitle?: string; legend: { name: string; color: string }[]; lines: Line[]; more: number }
+// dumbbell: 한 줄의 두 값을 막대 대신 점과 선으로 그린다(화면의 CompareChart 와 같다)
+type Picture = { subtitle?: string; legend: { name: string; color: string }[]; lines: Line[]; more: number; dumbbell?: boolean }
 
 const percent = (share: number) => `${Math.round(share * 100)}%`
 
@@ -62,7 +63,12 @@ function picture(chart: SharedChart, fit: number): Picture {
     }
   }
   const all = groupedLines(view).map((l) => ({ label: l.label, bars: l.shares.map((share, i) => ({ share, color: color(view.series[i].name) })) }))
-  return { legend: view.series.map((s) => ({ name: legendName(s), color: color(s.name) })), lines: all.slice(0, fit), more: Math.max(0, all.length - fit) }
+  return {
+    legend: view.series.map((s) => ({ name: legendName(s), color: color(s.name) })),
+    lines: all.slice(0, fit),
+    more: Math.max(0, all.length - fit),
+    dumbbell: view.comparison.layout === 'dumbbell',
+  }
 }
 
 // 한글은 한 글자, 영문·숫자·기호는 반 글자 남짓으로 셈해 줄을 나누고 넘치면 말줄임표로 끝낸다
@@ -140,6 +146,20 @@ function svg(chart: SharedChart): string {
     parts.push(
       `<text x="${labelRight}" y="${middle + 8}" text-anchor="end" font-family="Pretendard" font-weight="600" font-size="22" fill="#363c43">${escapeXml(clip(line.label, 15))}</text>`,
     )
+    if (p.dumbbell) {
+      const dots = line.bars.flatMap((b) => (b.share === undefined ? [] : [{ x: barLeft + scale(b.share), share: b.share, color: b.color }]))
+      if (dots.length === 2) parts.push(`<rect x="${Math.min(dots[0].x, dots[1].x)}" y="${middle - 2}" width="${Math.abs(dots[0].x - dots[1].x)}" height="4" fill="#c9d0d5"/>`)
+      for (const d of dots) parts.push(`<circle cx="${d.x}" cy="${middle}" r="10" fill="${d.color}" stroke="#ffffff" stroke-width="3"/>`)
+      // 큰 값은 점 오른쪽, 작은 값은 자리가 있으면 점 왼쪽. 반올림해 같으면 하나만 적는다
+      const sorted = [...dots].sort((a, b) => a.share - b.share)
+      const hi = sorted[sorted.length - 1]
+      const label = (x: number, anchor: string, share: number) =>
+        `<text x="${x}" y="${middle + 7}" text-anchor="${anchor}" font-family="Pretendard" font-weight="600" font-size="20" fill="#363c43">${percent(share)}</text>`
+      if (hi) parts.push(label(hi.x + 16, 'start', hi.share))
+      const lo = sorted.length === 2 ? sorted[0] : undefined
+      if (lo && percent(lo.share) !== percent(hi.share) && lo.x - barLeft > 56) parts.push(label(lo.x - 16, 'end', lo.share))
+      return
+    }
     const groupTop = middle - (barHeight * line.bars.length) / 2
     line.bars.forEach((bar, j) => {
       const by = groupTop + barHeight * j
