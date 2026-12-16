@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { questionsFor } from '@/questions/survey'
-import { BREAKDOWNS, MIN_GROUP, aggregate } from './aggregate'
+import { BREAKDOWNS, MIN_ANSWERED, MIN_GROUP, aggregate, marginOfError, shownBreakdowns } from './aggregate'
 
 const QUESTIONS = questionsFor('2026')!
 
@@ -26,9 +26,12 @@ describe('aggregate', () => {
     expect(criteria.reduce((s, o) => s + o.share, 0)).toBeGreaterThan(1)
   })
 
-  test(`답한 사람이 ${MIN_GROUP}명보다 적은 문항은 숨긴다`, () => {
+  test(`답한 사람이 ${MIN_ANSWERED}명보다 적은 문항은 숨긴다`, () => {
     expect(stat('status').hidden).toBe(false)
-    expect(stat('job_satisfaction').hidden).toBe(true)
+    // 현업 20명만 답했지만 문항은 숨기지 않는다
+    expect(stat('job_satisfaction').hidden).toBe(false)
+    const few = aggregate(QUESTIONS, [...many(student, 40), ...many(employed, MIN_ANSWERED - 1)], '2025', true)
+    expect(few.questions.find((q) => q.id === 'job_satisfaction')?.hidden).toBe(true)
   })
 
   test('척도 문항은 평균을 낸다', () => {
@@ -61,6 +64,19 @@ describe('aggregate', () => {
     expect(count('data_ai')).toBe(30)
     expect(role.questions.ai_frequency.find((g) => g.group === 'backend')?.shares.daily).toBeCloseTo(30 / 40)
   })
+
+  test(`${MIN_GROUP}명 이상인 집단이 둘보다 적은 기준은 결과 화면에서 뺀다`, () => {
+    const ids = shownBreakdowns(result).map((b) => b.id)
+    // 현업 20명, 그 외 40명이라 견줄 집단이 하나뿐이다
+    expect(ids).not.toContain('status')
+    const r = aggregate(QUESTIONS, [...many(student, 30), ...many(employed, 30)], '2025', true)
+    expect(shownBreakdowns(r).map((b) => b.id)).toContain('status')
+  })
+})
+
+test('오차 범위는 응답자가 많을수록 줄어든다', () => {
+  expect(marginOfError(100)).toBeCloseTo(0.098, 3)
+  expect(marginOfError(400)).toBeCloseTo(0.049, 3)
 })
 
 describe('집단 기준', () => {

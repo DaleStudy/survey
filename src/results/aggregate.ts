@@ -1,8 +1,11 @@
 import { visibleQuestions } from '@/questions/logic'
 import { type Answers, type OptionOrder, type Question, type QuestionType, SCALE_POINTS } from '@/questions/survey'
 
-// 응답자가 이보다 적은 문항은 결과에서 숨긴다 (개인정보 조사의 k 출발점)
+// 집단별 보기에서 답한 사람이 이보다 적은 칸은 숨긴다 (개인정보 조사의 k 출발점).
+// 집단과 연봉 같은 답이 엮이면 누군지 짐작하기 쉬워서 엄격하게 둔다. 전체 보기에서는 이보다 적으면 오차가 크다고 알린다.
 export const MIN_GROUP = 30
+// 전체 보기에서 답한 사람이 이보다 적은 문항은 숨긴다. 문항 하나의 분포는 다른 답과 엮이지 않아 짐작할 단서가 적어서 집단보다 낮게 둔다.
+export const MIN_ANSWERED = 10
 
 export interface OptionStat {
   code: string
@@ -189,6 +192,16 @@ function breakdown(questions: Question[], responses: Answers[], spec: (typeof BR
   }
 }
 
+// 결과 화면에서 고를 수 있는 집단 기준. 숨기지 않은 집단이 둘보다 적으면 견줄 것이 없어서 뺀다.
+export function shownBreakdowns(result: ResultSet): Breakdown[] {
+  return result.breakdowns.filter((b) => b.groups.filter((g) => g.count >= MIN_GROUP).length >= 2)
+}
+
+// 비율의 95% 오차 범위(최대값, 비율이 50%일 때). 결과 화면이 응답자 수와 함께 알린다.
+export function marginOfError(n: number): number {
+  return 1.96 * Math.sqrt(0.25 / n)
+}
+
 // 화면은 이 집계만 읽는다. 원본 응답은 공개 페이지로 넘어가지 않는다.
 export function aggregate(questions: Question[], responses: Answers[], edition: string, sample: boolean): ResultSet {
   const visible = responses.map((r) => new Set(visibleQuestions(questions, r).map((v) => v.id)))
@@ -216,7 +229,7 @@ export function aggregate(questions: Question[], responses: Answers[], edition: 
       order: q.order,
       shown: shownTo.length,
       answered,
-      hidden: answered < MIN_GROUP,
+      hidden: answered < MIN_ANSWERED,
       options,
       mean,
       scale: q.scale ? { min: q.scale.min.label, max: q.scale.max.label } : undefined,
