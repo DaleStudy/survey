@@ -1,16 +1,16 @@
-import { barX, barY, colorLegend, colorLegendItems, defineChart, dot, group, link, stack, text } from '@tanstack/charts'
+import { barX, barY, cell, colorLegend, colorLegendItems, defineChart, dot, group, link, stack, text } from '@tanstack/charts'
 import { Chart, type ChartDefinition } from '@tanstack/charts/react'
 import { scaleBand } from '@tanstack/charts/scales/band'
 import { scaleLinear } from '@tanstack/charts/scales/linear'
 import { scaleOrdinal } from '@tanstack/charts/scales/ordinal'
 import { tooltip } from '@tanstack/charts/tooltip'
 import { Text } from 'daleui'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { type Breakdown, FEW_ANSWERED, type GroupStat, type QuestionStat } from '@/results/aggregate'
 import { type ComparisonView, groupedLines } from '@/results/comparisons'
 import { SCALE_POINTS } from '@/questions/survey'
 import { COLUMNS, DIVERGING, type Band, type DivergingSpec, displayOptions, isResidual, stackBands } from '@/results/order'
-import { BRAND, CATEGORICAL, LIKERT, LIKERT_TEXT, ORDINAL, RESIDUAL_FILL, ordinalSteps } from '@/lib/chartColors'
+import { BRAND, BRAND_SOFT, CATEGORICAL, HEAT, HEAT_TEXT, LIKERT, LIKERT_TEXT, RESIDUAL_FILL, ordinalSteps } from '@/lib/chartColors'
 
 // 이보다 좁은 칸에는 비율을 적지 않는다. 글자가 칸 밖으로 넘친다.
 const LIKERT_LABEL_MIN = 0.08
@@ -162,7 +162,7 @@ function columns(q: QuestionStat, ticks: Record<string, string>): { definition: 
     height: rows.length > COLUMN_TICKS_FLAT ? 300 : 260,
     definition: defineChart({
       marks: [
-        barY(rows, { x: 'key', y: 'share', fill: (d) => (d.residual ? RESIDUAL_FILL : BRAND), inset: 2, radius: 4 }),
+        barY(rows, { x: 'key', y: 'share', fill: emphasis(rows), inset: 2, radius: 4 }),
         text(labeled, { x: 'key', y: 'share', key: (d) => d.key, text: (d) => (few ? `${d.count}명` : percent(d.share)), anchor: 'middle', dy: -8, fontSize: 12 }),
       ],
       scales: {
@@ -244,6 +244,78 @@ function divergingStack(
   }
 }
 
+// 가장 많이 고른 선택지만 진하게, 나머지는 연하게 칠해 차트마다 먼저 볼 곳을 만든다. 순서 밖의 선택지는 회색이다.
+function emphasis(rows: { share: number; residual?: boolean }[]) {
+  const top = Math.max(...rows.filter((r) => !r.residual).map((r) => r.share))
+  return (d: { share: number; residual?: boolean }) => (d.residual ? RESIDUAL_FILL : d.share === top ? BRAND : BRAND_SOFT)
+}
+
+// 와플로 그릴 문항: 한 전체를 몇 조각으로 나누는 단일 선택. 조각이 많으면 색이 모자라고, 답한 사람이 적으면 100칸이 과장이다.
+const WAFFLE_MAX = 6
+function isWaffle(q: QuestionStat): boolean {
+  return q.type === 'single' && !COLUMNS[q.id] && !DIVERGING[q.id] && q.options.length <= WAFFLE_MAX && q.answered >= FEW_ANSWERED
+}
+
+// 100칸 중 몇 칸인지로 비율을 보여 준다(한 칸이 1%). 칸은 왼쪽에서 오른쪽, 위에서 아래로 채운다.
+// 색은 선택지마다 다르고 범례에 비율을 함께 적는다. 순서 있는 문항은 원래 순서, 없는 문항은 많이 고른 순서다(displayOptions).
+// 라이브러리의 waffleY 는 이 버전(1.2.0)에서 defineChart 타입과 맞지 않아 칸(cell)을 직접 놓는다.
+const WAFFLE_COLUMNS = 20
+const WAFFLE_ROWS = 5
+// 칸이 정사각형에 가깝게 보이도록 차트 너비를 이만큼으로 묶는다
+const WAFFLE_WIDTH = 480
+type Legend = { name: string; color: string }[]
+function waffle(q: QuestionStat): { definition: ChartDefinition<any, any, any>; height: number; legend: Legend } {
+  const options = displayOptions(q)
+  let next = 0
+  const colors = options.map((o) => (isResidual(o.code) ? RESIDUAL_FILL : CATEGORICAL[next++]))
+  const names = options.map((o) => `${o.label} ${percent(o.share)}`)
+  // 누적 비율의 경계를 반올림해 칸을 나눈다. 선택지마다 반올림하면 합이 100칸이 아닐 수 있다.
+  let total = 0
+  const cells = options.flatMap((o, k) => {
+    const from = Math.round(total * 100)
+    total += o.share
+    const to = Math.round(total * 100)
+    return Array.from({ length: to - from }, (_, j) => ({ i: from + j, name: names[k], count: o.count }))
+  })
+  const units = cells.map((c) => ({ ...c, col: String(c.i % WAFFLE_COLUMNS), row: String(Math.floor(c.i / WAFFLE_COLUMNS)) }))
+  return {
+    // 범례는 차트 밖 목록으로 그린다(ResultChart). 안에 두면 범례 줄 수에 따라 격자 높이가 달라져 칸이 정사각형이 아니게 된다.
+    height: WAFFLE_ROWS * 22 + 8,
+    legend: names.map((name, k) => ({ name, color: colors[k] })),
+    definition: defineChart({
+      marks: [cell(units, { x: 'col', y: 'row', color: 'name', key: (d) => String(d.i), inset: 1.5, radius: 3 })],
+      scales: {
+        x: { scale: () => scaleBand<string>().domain(Array.from({ length: WAFFLE_COLUMNS }, (_, i) => String(i))).padding(0), axis: false },
+        y: { scale: () => scaleBand<string>().domain(Array.from({ length: WAFFLE_ROWS }, (_, i) => String(i))).padding(0), axis: false },
+      },
+      color: { scale: scaleOrdinal<string, string>().domain(names).range(colors) },
+      margin: 0,
+      tooltip: { use: tooltip, items: [{ channel: 'x', label: '선택지', text: (p) => `${p.datum.name} (${p.datum.count}명)` }] },
+    }),
+  }
+}
+
+// 집단별 보기의 히트맵. 줄은 선택지, 칸은 집단이고, 비율이 높을수록 진하다. 막대 수십 개보다 어느 집단이 무엇을 많이 골랐는지가 무늬로 보인다.
+const heatStep = (share: number) => Math.min(HEAT.length - 1, Math.floor(share * 10))
+function heatmap(lines: { label: string; shares: number[] }[], groups: string[]): { definition: ChartDefinition<any, any, any>; height: number } {
+  const rows = lines.flatMap((l) => groups.map((g, i) => ({ label: l.label, group: g, share: l.shares[i], step: String(heatStep(l.shares[i])) })))
+  return {
+    height: lines.length * 34 + 70,
+    definition: defineChart({
+      marks: [
+        cell(rows, { x: 'group', y: 'label', color: 'step', key: (d) => `${d.label}:${d.group}`, inset: 1, radius: 3 }),
+        text(rows, { x: 'group', y: 'label', key: (d) => `${d.label}:${d.group}:t`, text: (d) => percent(d.share), anchor: 'middle', fill: (d) => HEAT_TEXT[Number(d.step)], fontSize: 12, fontWeight: 600 }),
+      ],
+      scales: {
+        x: { scale: () => scaleBand<string>().padding(0), axis: { placement: 'top', tickLabels: { thin: false } } },
+        y: { scale: () => scaleBand<string>().padding(0) },
+      },
+      color: { scale: scaleOrdinal<string, string>().domain(HEAT.map((_, i) => String(i))).range(HEAT) },
+      tooltip: { use: tooltip, items: [{ channel: 'x', label: '집단', text: (p) => p.datum.group }, { channel: 'y', label: '비율', text: (p) => percent(p.datum.share) }] },
+    }),
+  }
+}
+
 export function ResultChart({ q, breakdown }: { q: QuestionStat; breakdown?: Breakdown }) {
   const groups = breakdown?.questions[q.id]
   const visibleGroups = groups?.filter((g) => !g.hidden) ?? []
@@ -251,7 +323,7 @@ export function ResultChart({ q, breakdown }: { q: QuestionStat; breakdown?: Bre
   const hiddenGroups = groups?.filter((g) => g.hidden).map((g) => groupLabel(g.group)) ?? []
 
   // 분기마다 데이터와 y축 모양이 달라서(라벨용 숫자 y축 등) 정의 타입을 여기서 한 번 넓힌다
-  const { definition, height } = useMemo((): { definition: ChartDefinition<any, any, any>; height: number } => {
+  const { definition, height, legend } = useMemo((): { definition: ChartDefinition<any, any, any>; height: number; legend?: Legend } => {
     const likert = q.type === 'scale'
     const likertSeries = likert ? likertRows('', {}, q.scale).map((r) => r.series) : []
 
@@ -311,23 +383,23 @@ export function ResultChart({ q, breakdown }: { q: QuestionStat; breakdown?: Bre
     if (bands) return stackedBars(bands, visibleGroups.map((g) => ({ label: groupLabel(g.group), shares: g.shares })))
 
     if (groups) {
-      return groupedBars(
+      return heatmap(
         options.map((o) => ({ label: o.label, shares: visibleGroups.map((g) => g.shares[o.code] ?? 0) })),
         visibleGroups.map((g) => groupLabel(g.group)),
-        // 숨긴 집단이 있어도 남은 집단의 색이 바뀌지 않게 전체 집단으로 색을 정한다
-        { domain: breakdown?.groups.map((g) => g.label) ?? [], range: breakdown?.ordinal ? ORDINAL : CATEGORICAL },
       )
     }
 
+    if (isWaffle(q)) return waffle(q)
+
     if (q.type === 'single' && COLUMNS[q.id]) return columns(q, COLUMNS[q.id])
 
-    const rows = options.map((o) => ({ label: o.label, share: o.share, count: o.count, series: '전체' }))
+    const rows = options.map((o) => ({ label: o.label, share: o.share, count: o.count, residual: isResidual(o.code), series: '전체' }))
     const value = (d: (typeof rows)[number]) => (q.answered < FEW_ANSWERED ? `${d.count}명` : percent(d.share))
     return {
       height: options.length * 32 + 50,
       definition: defineChart({
         marks: [
-          barX(rows, { x: 'share', y: 'label', fill: BRAND, inset: 2, radius: 4 }),
+          barX(rows, { x: 'share', y: 'label', fill: emphasis(rows), inset: 2, radius: 4 }),
           text(rows, { x: 'share', y: 'label', text: value, anchor: 'start', dx: 6, fontSize: 12 }),
         ],
         scales: {
@@ -343,6 +415,17 @@ export function ResultChart({ q, breakdown }: { q: QuestionStat; breakdown?: Bre
     }
   }, [q, breakdown])
 
+  // 와플은 칸이 정사각형이 되도록 너비에 맞춰 높이를 정한다. 서버 렌더링 때는 너비를 몰라서 정해 둔 높이를 쓴다.
+  const box = useRef<HTMLDivElement>(null)
+  const [boxWidth, setBoxWidth] = useState<number>()
+  useEffect(() => {
+    const el = box.current
+    if (!el || !legend) return
+    const observer = new ResizeObserver(([entry]) => setBoxWidth(entry.contentRect.width))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [legend])
+
   // 방향이 있는 문항에서 막대에 넣지 않은 선택지. 전체 보기에서는 비율도 함께 적는다.
   const divergingSpec = DIVERGING[q.id]
   const placed = new Set(divergingSpec ? [...divergingSpec.negative, divergingSpec.neutral, ...divergingSpec.positive].flatMap((b) => b.codes) : [])
@@ -354,7 +437,19 @@ export function ResultChart({ q, breakdown }: { q: QuestionStat; breakdown?: Bre
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
-      <Chart definition={definition} height={height} ariaLabel={q.label} />
+      <div ref={box} style={legend ? { maxWidth: WAFFLE_WIDTH } : undefined}>
+        <Chart definition={definition} height={legend && boxWidth ? Math.round((boxWidth / WAFFLE_COLUMNS) * WAFFLE_ROWS) : height} ariaLabel={q.label} />
+      </div>
+      {legend && (
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: '6px 16px' }}>
+          {legend.map((item) => (
+            <li key={item.name} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}>
+              <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 3, background: item.color, flexShrink: 0 }} />
+              {item.name}
+            </li>
+          ))}
+        </ul>
+      )}
       {leftOut.length > 0 && (
         <Text size="sm" muted>
           {leftOut.map((o) => (groups ? `‘${o.label}’` : `‘${o.label}’ ${percent(o.share)}`)).join(', ')}는 막대에 넣지 않았어요.

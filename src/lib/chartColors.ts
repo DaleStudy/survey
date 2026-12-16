@@ -25,3 +25,8 @@ export function ordinalSteps(n: number): { fill: string; text: string }[] {
   const at = (i: number) => (n === 1 ? SEQUENTIAL.length - 1 : Math.round((i * (SEQUENTIAL.length - 1)) / (n - 1)))
   return Array.from({ length: n }, (_, i) => ({ fill: SEQUENTIAL[at(i)], text: SEQUENTIAL_TEXT[at(i)] }))
 }
+// 히트맵(집단별 보기의 선택지 × 집단) 칸: 비율 구간마다 보라 한 색의 밝기 6단계(10%p 단위, 50% 이상은 한 칸).
+// 0에 가까운 칸이 거의 흰색이어야 높은 칸이 눈에 들어와서, 밝은 끝은 바탕과 2:1 이 안 된다. 칸마다 비율을 적어 보충한다.
+export const HEAT = ['#e6e5ff', '#c1bdff', '#9d96fe', '#7b6fe3', '#5c46c6', '#3f2895']
+// 위 칸 안의 비율 글자. 앞 네 단계는 검정(5.2:1 이상), 뒤 두 단계는 흰색(6.6:1 이상)이다.
+export const HEAT_TEXT = ['#000000', '#000000', '#000000', '#000000', '#ffffff', '#ffffff']

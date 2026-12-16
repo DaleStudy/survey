@@ -6,11 +6,11 @@ import { mkdir } from 'node:fs/promises'
 import { Resvg } from '@resvg/resvg-js'
 import { $ } from 'bun'
 import { findEdition } from '@/editions'
-import { BRAND, CATEGORICAL } from '@/lib/chartColors'
+import { BRAND, BRAND_SOFT, CATEGORICAL, RESIDUAL_FILL } from '@/lib/chartColors'
 import { SCALE_POINTS } from '@/questions/survey'
 import { FEW_ANSWERED, type ResultSet } from '@/results/aggregate'
 import { groupedLines } from '@/results/comparisons'
-import { displayOptions } from '@/results/order'
+import { displayOptions, isResidual } from '@/results/order'
 import { type SharedChart, sharedCharts } from '@/results/share'
 import { escapeXml, pretendard } from './fonts'
 
@@ -38,13 +38,18 @@ const percent = (share: number) => `${Math.round(share * 100)}%`
 function picture(chart: SharedChart, fit: number): Picture {
   if (chart.kind === 'question') {
     const { q } = chart
+    const top = Math.max(...q.options.filter((o) => !isResidual(o.code)).map((o) => o.share))
     const all: Line[] =
       q.type === 'scale'
         ? SCALE_POINTS.map((code) => ({
             label: code === '1' && q.scale ? `1 ${q.scale.min}` : code === '5' && q.scale ? `5 ${q.scale.max}` : code,
             bars: [{ share: q.options.find((o) => o.code === code)?.share ?? 0, color: BRAND }],
           }))
-        : displayOptions(q).map((o) => ({ label: o.label, bars: [{ share: o.share, color: BRAND, text: q.answered < FEW_ANSWERED ? `${o.count}명` : undefined }] }))
+        : displayOptions(q).map((o) => ({
+            label: o.label,
+            // 화면처럼 가장 많이 고른 선택지만 진하게 칠한다
+            bars: [{ share: o.share, color: isResidual(o.code) ? RESIDUAL_FILL : o.share === top ? BRAND : BRAND_SOFT, text: q.answered < FEW_ANSWERED ? `${o.count}명` : undefined }],
+          }))
     const mean = q.mean !== undefined ? ` · 평균 ${q.mean.toFixed(1)}점` : ''
     const multi = q.type === 'multi' ? ' · 여러 개 고를 수 있어요' : ''
     return { subtitle: `${q.answered.toLocaleString()}명이 답했어요${mean}${multi}`, legend: [], lines: all.slice(0, fit), more: Math.max(0, all.length - fit) }
