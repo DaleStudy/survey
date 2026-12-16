@@ -9,7 +9,7 @@ import { ComparisonResult, QuestionResult } from '@/components/ResultCards'
 import { UpcomingResults } from '@/components/UpcomingResults'
 import { sectionIcon } from '@/questions/sectionIcons'
 import { publishedResult } from '@/results'
-import { type Breakdown, MIN_ANSWERED, MIN_GROUP, type ResultSet, marginOfError, shownBreakdowns } from '@/results/aggregate'
+import { type Breakdown, FEW_ANSWERED, MIN_GROUP, type ResultSet, marginOfError, shownBreakdowns } from '@/results/aggregate'
 import { comparisonViews } from '@/results/comparisons'
 import { HIGHLIGHTS, type Highlight } from '@/results/highlights'
 import { distribution } from '@/results/position'
@@ -304,7 +304,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
               </Heading>
               <Text style={{ lineHeight: 1.75 }}>
                 온라인 익명 설문이에요. 이름, 이메일, 로그인 정보는 수집하지 않았고 만 14세 이상만 참여했어요.
-                답한 사람이 {MIN_ANSWERED}명보다 적은 문항과 {MIN_GROUP}명보다 적은 집단은 숨겼고, 그래서 견줄 집단이 둘보다 적은 나눠 보기 기준은 뺐어요. 응답자가 {result.total.toLocaleString()}명이라 전체 비율에도 최대 ±
+                나눠 보기에서는 {MIN_GROUP}명보다 적은 집단을 숨겼고, 그래서 견줄 집단이 둘보다 적은 기준은 뺐어요. 답한 사람이 {FEW_ANSWERED}명보다 적은 문항은 비율 대신 인원으로 보여 줘요. 응답자가 {result.total.toLocaleString()}명이라 전체 비율에도 최대 ±
                 {Math.round(marginOfError(result.total) * 100)}%p쯤 오차가 있어요. 스스로 참여한 분들의 답이라서 한국 개발자 전체를 그대로 대표하지는
                 않아요.
               </Text>
