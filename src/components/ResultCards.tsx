@@ -11,8 +11,20 @@ import { displayOptions } from '@/results/order'
 
 const percent = (share: number) => `${Math.round(share * 100)}%`
 
+// 한 선택지가 이만큼 넘게 골라지면 카드 머리에 큰 숫자로 적는다. 차트만으로는 "대부분이 그렇다"는 것이 한눈에 안 들어온다.
+const LEAD_SHARE = 0.75
+
+// 전체 보기에서 압도적인 선택지. 답한 사람이 적으면(오차가 크면) 큰 숫자로 내세우지 않는다.
+function leadOption(q: QuestionStat) {
+  if (q.type === 'long' || q.type === 'scale' || q.answered < MIN_GROUP) return undefined
+  const top = q.options.reduce((a, b) => (b.share > a.share ? b : a), q.options[0])
+  return top && top.share >= LEAD_SHARE ? top : undefined
+}
+
 export function QuestionResult({ q, breakdown, edition }: { q: QuestionStat; breakdown?: Breakdown; edition: string }) {
   const groups = breakdown?.questions[q.id]
+  // 큰 숫자는 전체 응답 기준이라 집단별로 나눠 볼 때는 두지 않는다
+  const lead = groups ? undefined : leadOption(q)
   if (q.hidden) {
     return (
       <article style={{ ...card, flexDirection: 'row', gap: 14, alignItems: 'flex-start', padding: '20px 24px', border: 0, background: 'var(--colors-bg-neutral-hover)' }}>
@@ -48,6 +60,16 @@ export function QuestionResult({ q, breakdown, edition }: { q: QuestionStat; bre
                 {q.mean.toFixed(1)}
                 <span style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--colors-fg-neutral-placeholder)' }}> / 5</span>
               </span>
+            </div>
+          )}
+          {lead && (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', maxWidth: 180, textAlign: 'right' }}>
+              <span style={{ fontSize: '1.875rem', fontWeight: 800, lineHeight: 1.1, color: 'var(--colors-fg-brand)', fontVariantNumeric: 'tabular-nums' }}>
+                {percent(lead.share)}
+              </span>
+              <Text size="sm" weight="semibold" muted>
+                {lead.label}
+              </Text>
             </div>
           )}
           <ChartShareButton edition={edition} id={q.id} title={q.label} />

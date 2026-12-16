@@ -44,3 +44,51 @@ export function stackBands(q: QuestionStat): { steps: Band[]; residual: Band[] }
   if (steps.length < 2 || steps.length > MAX_STEPS) return undefined
   return { steps, residual: q.options.filter((o) => isResidual(o.code)).map((o) => ({ label: o.label, codes: [o.code] })) }
 }
+
+// 전체 보기에서 세로 막대로 그리는 문항. 선택지가 숫자 구간이라 왼쪽에서 오른쪽으로 분포의 모양을 읽는다.
+// 값은 x축에 쓸 짧은 이름(code → 이름)이고, 없는 code 는 원래 이름을 쓴다. 툴팁과 표로 보기에는 원래 이름이 나온다.
+const PAY_TICKS: Record<string, string> = {
+  lt_20: '2천 미만',
+  '20_30': '2천만',
+  '30_40': '3천만',
+  '40_50': '4천만',
+  '50_60': '5천만',
+  '60_70': '6천만',
+  '70_80': '7천만',
+  '80_90': '8천만',
+  '90_100': '9천만',
+  '100_150': '1억~',
+  '150_200': '1.5억~',
+  '200_plus': '2억~',
+  no_answer: '무응답',
+}
+export const COLUMNS: Record<string, Record<string, string>> = {
+  experience: { none: '없음', '1_2': '1~3년', '3_5': '3~6년', '6_9': '6~10년', '10_14': '10~15년', '15_plus': '15년~' },
+  age: { '45_plus': '45세~', no_answer: '무응답' },
+  company_size: { '1000_4999': '1천~5천명', '5000_plus': '5천명~', unknown: '모름' },
+  weekly_hours: {},
+  salary: PAY_TICKS,
+  total_comp: PAY_TICKS,
+  coding_test: { '0': '안 봤어요' },
+  job_search_months: {},
+  applications: { '0': '안 했어요' },
+  study_hours: { '0': '안 해요' },
+  ai_code_share: {},
+}
+
+// 줄었다 ↔ 늘었다처럼 방향이 있는 문항. neutral 을 가운데에 두고 negative 는 왼쪽, positive 는 오른쪽으로 쌓는다(가운데에서 먼 순서가 바깥).
+// 어느 쪽에도 없는 선택지("1년 전에는 일하지 않았어요" 등)는 막대에서 빼고 차트 아래에 따로 적는다. label 은 범례에 쓰는 짧은 이름이다.
+export type DivergingSpec = { negative: Band[]; neutral: Band; positive: Band[] }
+export const DIVERGING: Record<string, DivergingSpec> = {
+  salary_change: {
+    negative: [{ label: '줄었어요', codes: ['down'] }],
+    neutral: { label: '그대로', codes: ['same'] },
+    positive: [
+      { label: '2% 미만', codes: ['up_lt_2'] },
+      { label: '2~3%', codes: ['up_lt_3'] },
+      { label: '3~5%', codes: ['up_lt_5'] },
+      { label: '5~10%', codes: ['up_lt_10'] },
+      { label: '10% 이상', codes: ['up_10_plus'] },
+    ],
+  },
+}

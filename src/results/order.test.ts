@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { QuestionStat } from './aggregate'
 import { questionsFor } from '@/questions/survey'
-import { MAX_STEPS, displayOptions, stackBands } from './order'
+import { COLUMNS, DIVERGING, MAX_STEPS, displayOptions, stackBands } from './order'
 
 const stat = (order: QuestionStat['order'], shares: [string, number][]): QuestionStat => ({
   id: 'q',
@@ -67,6 +67,30 @@ describe('집단별 누적 막대의 칸', () => {
       const bands = stackBands({ ...stat(q.order, []), id: q.id, options })
       if (!bands) continue
       expect([...bands.steps, ...bands.residual].flatMap((b) => b.codes).sort()).toEqual(q.options.map((o) => o.code).sort())
+    }
+  })
+})
+
+describe('차트 모양 설정', () => {
+  const questions = questionsFor('2026')!
+  const find = (id: string) => questions.find((q) => q.id === id)
+
+  test('세로 막대 문항은 순서 있는 단일 선택이고, 짧은 이름은 있는 선택지에만 붙인다', () => {
+    for (const [id, ticks] of Object.entries(COLUMNS)) {
+      const q = find(id)
+      expect(q?.type).toBe('single')
+      expect(q?.order).toBe('ordinal')
+      expect(q?.options.map((o) => o.code)).toEqual(expect.arrayContaining(Object.keys(ticks)))
+    }
+  })
+
+  test('양방향 막대 문항의 칸은 있는 선택지이고 한 번씩만 쓴다', () => {
+    for (const [id, spec] of Object.entries(DIVERGING)) {
+      const codes = [...spec.negative, spec.neutral, ...spec.positive].flatMap((b) => b.codes)
+      expect(find(id)?.options.map((o) => o.code)).toEqual(expect.arrayContaining(codes))
+      expect(new Set(codes).size).toBe(codes.length)
+      // 왼쪽 색은 두 단계까지다(src/components/ResultChart.tsx 의 NEGATIVE)
+      expect(spec.negative.length).toBeLessThanOrEqual(2)
     }
   })
 })
