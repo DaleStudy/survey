@@ -6,7 +6,7 @@ import { scaleOrdinal } from '@tanstack/charts/scales/ordinal'
 import { tooltip } from '@tanstack/charts/tooltip'
 import { Text } from 'daleui'
 import { useMemo } from 'react'
-import type { Breakdown, GroupStat, QuestionStat } from '@/results/aggregate'
+import { type Breakdown, FEW_ANSWERED, type GroupStat, type QuestionStat } from '@/results/aggregate'
 import { type ComparisonView, groupedLines } from '@/results/comparisons'
 import { SCALE_POINTS } from '@/questions/survey'
 import { type Band, displayOptions, stackBands } from '@/results/order'
@@ -211,21 +211,23 @@ export function ResultChart({ q, breakdown }: { q: QuestionStat; breakdown?: Bre
       )
     }
 
-    const rows: Row[] = options.map((o) => ({ label: o.label, share: o.share, series: '전체' }))
+    const rows = options.map((o) => ({ label: o.label, share: o.share, count: o.count, series: '전체' }))
+    const value = (d: (typeof rows)[number]) => (q.answered < FEW_ANSWERED ? `${d.count}명` : percent(d.share))
     return {
       height: options.length * 32 + 50,
       definition: defineChart({
         marks: [
           barX(rows, { x: 'share', y: 'label', fill: BRAND, inset: 2, radius: 4 }),
-          text(rows, { x: 'share', y: 'label', text: (d) => percent(d.share), anchor: 'start', dx: 6, fontSize: 12 }),
+          text(rows, { x: 'share', y: 'label', text: value, anchor: 'start', dx: 6, fontSize: 12 }),
         ],
         scales: {
-          x: { scale: withHeadroom(rows), grid: true, axis: { ticks: { format: percent } } },
+          // 인원으로 적을 때는 % 눈금을 빼서 단위가 섞이지 않게 한다
+          x: { scale: withHeadroom(rows), grid: true, axis: q.answered < FEW_ANSWERED ? false : { ticks: { format: percent } } },
           y: { scale: () => scaleBand<string>().padding(0.2) },
         },
         tooltip: {
           use: tooltip,
-          items: [{ channel: 'x', label: '비율', text: (p) => `${percent(p.datum.share)} (${q.options.find((o) => o.label === p.datum.label)?.count ?? 0}명)` }],
+          items: [{ channel: 'x', label: '비율', text: (p) => `${percent(p.datum.share)} (${p.datum.count}명)` }],
         },
       }),
     }

@@ -2455,7 +2455,7 @@
       "order": "nominal",
       "shown": 4,
       "answered": 4,
-      "hidden": true,
+      "hidden": false,
       "options": [
         {
           "code": "banned",
@@ -3055,7 +3055,7 @@
       "type": "long",
       "shown": 126,
       "answered": 8,
-      "hidden": true,
+      "hidden": false,
       "options": []
     }
   ],

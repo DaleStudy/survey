@@ -8,7 +8,7 @@ import { $ } from 'bun'
 import { findEdition } from '@/editions'
 import { BRAND, CATEGORICAL } from '@/lib/chartColors'
 import { SCALE_POINTS } from '@/questions/survey'
-import type { ResultSet } from '@/results/aggregate'
+import { FEW_ANSWERED, type ResultSet } from '@/results/aggregate'
 import { groupedLines } from '@/results/comparisons'
 import { displayOptions } from '@/results/order'
 import { type SharedChart, sharedCharts } from '@/results/share'
@@ -26,7 +26,8 @@ await mkdir(out, { recursive: true })
 await mkdir(`public/og/${edition}/results`, { recursive: true })
 const fontFiles = await pretendard(out)
 
-type Bar = { share?: number; color: string }
+// text: 막대 끝 글자. 없으면 비율이다(답한 사람이 적은 문항은 인원)
+type Bar = { share?: number; color: string; text?: string }
 type Line = { label: string; bars: Bar[] }
 // dumbbell: 한 줄의 두 값을 막대 대신 점과 선으로 그린다(화면의 CompareChart 와 같다)
 type Picture = { subtitle?: string; legend: { name: string; color: string }[]; lines: Line[]; more: number; dumbbell?: boolean }
@@ -43,7 +44,7 @@ function picture(chart: SharedChart, fit: number): Picture {
             label: code === '1' && q.scale ? `1 ${q.scale.min}` : code === '5' && q.scale ? `5 ${q.scale.max}` : code,
             bars: [{ share: q.options.find((o) => o.code === code)?.share ?? 0, color: BRAND }],
           }))
-        : displayOptions(q).map((o) => ({ label: o.label, bars: [{ share: o.share, color: BRAND }] }))
+        : displayOptions(q).map((o) => ({ label: o.label, bars: [{ share: o.share, color: BRAND, text: q.answered < FEW_ANSWERED ? `${o.count}명` : undefined }] }))
     const mean = q.mean !== undefined ? ` · 평균 ${q.mean.toFixed(1)}점` : ''
     const multi = q.type === 'multi' ? ' · 여러 개 고를 수 있어요' : ''
     return { subtitle: `${q.answered.toLocaleString()}명이 답했어요${mean}${multi}`, legend: [], lines: all.slice(0, fit), more: Math.max(0, all.length - fit) }
@@ -170,7 +171,7 @@ function svg(chart: SharedChart): string {
       const w = Math.max(2, scale(bar.share))
       parts.push(`<rect x="${barLeft}" y="${by + 1}" width="${w}" height="${barHeight - 2}" rx="4" fill="${bar.color}"/>`)
       parts.push(
-        `<text x="${barLeft + w + 8}" y="${by + barHeight / 2 + 7}" font-family="Pretendard" font-weight="600" font-size="${series > 1 ? 18 : 22}" fill="#363c43">${percent(bar.share)}</text>`,
+        `<text x="${barLeft + w + 8}" y="${by + barHeight / 2 + 7}" font-family="Pretendard" font-weight="600" font-size="${series > 1 ? 18 : 22}" fill="#363c43">${bar.text ?? percent(bar.share)}</text>`,
       )
     })
   })
