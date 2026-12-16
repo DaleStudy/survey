@@ -11,7 +11,7 @@ import { SITE_URL, ogImage } from '@/lib/og'
 import { sectionIcon } from '@/questions/sectionIcons'
 import { type CountRange, questionCounts } from '@/questions/logic'
 import { questionsFor } from '@/questions/survey'
-import { RESULTS } from '@/results'
+import { publishedResult } from '@/results'
 
 const DESCRIPTION = '글로벌 설문조사에서는 잘 보이지 않는 한국 개발자의 일과 커리어를 묻고, 결과를 분석해 누구나 볼 수 있는 인사이트로 공유해요.'
 
@@ -52,7 +52,7 @@ const FEATURED = 'ai'
 function EditionPage() {
   const e = Route.useLoaderData()
   const open = e.survey && !isClosed(e)
-  const result = RESULTS[e.id]
+  const result = publishedResult(e.id)
   const questions = questionsFor(e.id) ?? []
   const topics = [...new Map(questions.filter((q) => q.sectionId !== 'closing').map((q) => [q.sectionId, { id: q.sectionId, title: q.section }])).values()]
   const featured = topics.find((t) => t.id === FEATURED)

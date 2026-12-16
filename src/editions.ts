@@ -58,6 +58,12 @@ export function doneKey(edition: Edition, now: Date = new Date()): string {
   return `survey-${edition.id}-${isBeta(edition, now) ? 'beta' : 'open'}-done`
 }
 
+// 결과 공개일(resultsAt, 한국 시간 0시)이 지났는지. 집계를 미리 머지해 두어도 화면에는 이때부터 나온다.
+// 공개일이 없으면(예시 회차) 바로 보인다.
+export function isPublished(edition: Edition, now: Date = new Date()): boolean {
+  return edition.resultsAt === undefined || now.getTime() >= new Date(`${edition.resultsAt}T00:00:00+09:00`).getTime()
+}
+
 // 지금 응답을 받는 회차들. /survey 짧은 주소가 본다.
 export function openEditions(now: Date = new Date()): Edition[] {
   return EDITIONS.filter((e) => e.survey && !isClosed(e, now))

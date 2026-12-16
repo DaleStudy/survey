@@ -1,13 +1,13 @@
 import { Link, useLocation } from '@tanstack/react-router'
 import { Icon, Text } from 'daleui'
 import { EDITIONS, openEditions } from '@/editions'
-import { RESULTS } from '@/results'
+import { publishedResult } from '@/results'
 import { Logo } from '@/components/Logo'
 
 // 어느 화면에서든 처음(/)으로 가고, 결과가 생기면 결과 아카이브(/results)로 갈 수 있게 한다. 설문 진행 화면에는 두지 않는다.
 export function SiteHeader() {
   // 예시가 아닌 결과가 생기기 전에는 결과 메뉴가 가리킬 곳이 없다
-  const hasResults = EDITIONS.some((e) => !e.sample && RESULTS[e.id])
+  const hasResults = EDITIONS.some((e) => !e.sample && publishedResult(e.id))
   // 응답을 받는 회차가 있으면 참여 버튼을 둔다. 설문은 회차 페이지에서 열므로 그리로 보내고, 같은 링크가 본문 첫 화면에 있는 홈과 회차 페이지에서는 숨긴다.
   const open = openEditions()[0]
   const { pathname } = useLocation()

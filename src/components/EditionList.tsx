@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Tag, Text } from 'daleui'
 import { EDITIONS, isClosed } from '@/editions'
 import { koDate as day } from '@/lib/date'
-import { RESULTS } from '@/results'
+import { publishedResult } from '@/results'
 
 const action: React.CSSProperties = {
   display: 'inline-flex',
@@ -22,7 +22,7 @@ export function EditionList() {
   return (
     <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)' }}>
       {EDITIONS.map((e) => {
-        const result = RESULTS[e.id]
+        const result = publishedResult(e.id)
         const open = e.survey && !isClosed(e)
         const note = result
           ? `${result.total.toLocaleString()}명이 답했어요`

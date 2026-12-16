@@ -8,7 +8,7 @@ import { MyPosition } from '@/components/MyPosition'
 import { ComparisonResult, QuestionResult } from '@/components/ResultCards'
 import { UpcomingResults } from '@/components/UpcomingResults'
 import { sectionIcon } from '@/questions/sectionIcons'
-import { RESULTS } from '@/results'
+import { publishedResult } from '@/results'
 import { type Breakdown, MIN_ANSWERED, MIN_GROUP, type ResultSet, marginOfError, shownBreakdowns } from '@/results/aggregate'
 import { comparisonViews } from '@/results/comparisons'
 import { HIGHLIGHTS, type Highlight } from '@/results/highlights'
@@ -21,7 +21,7 @@ export const Route = createFileRoute('/$edition/results')({
   loader: async ({ params }) => {
     const edition = findEdition(params.edition)
     if (!edition) throw notFound()
-    const entry = RESULTS[params.edition]
+    const entry = publishedResult(params.edition)
     if (entry) return { kind: 'result' as const, title: edition.title, result: await entry.load() }
     if (!edition.survey || !edition.resultsAt) throw notFound()
     return { kind: 'upcoming' as const, title: edition.title, edition: { ...edition, resultsAt: edition.resultsAt } }

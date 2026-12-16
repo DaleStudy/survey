@@ -1,3 +1,4 @@
+import { findEdition, isPublished } from '@/editions'
 import type { ResultSet } from './aggregate'
 
 // 회차 ID → 집계 결과. 결과를 발표할 때 <회차>.json 을 만들고 여기에 더한다.
@@ -19,4 +20,11 @@ export const SAMPLE_RESULTS: Record<string, ResultEntry> = {
 export const RESULTS: Record<string, ResultEntry> = {
   '2026': { total: 126, load: () => import('./2026.json').then(json) },
   ...(import.meta.env.DEV ? SAMPLE_RESULTS : {}),
+}
+
+// 화면이 보는 결과. 등록한 집계라도 회차의 공개일 전에는 없는 것으로 본다(결과 화면은 예고 화면을, 차트 공유 페이지는 404 를 보인다).
+// 저장소가 공개라 집계 파일 자체는 머지하면 GitHub 에서 보인다. 막는 것은 사이트에 나오는 시점이다.
+export function publishedResult(editionId: string, now: Date = new Date()): ResultEntry | undefined {
+  const edition = findEdition(editionId)
+  return edition && isPublished(edition, now) ? RESULTS[editionId] : undefined
 }
