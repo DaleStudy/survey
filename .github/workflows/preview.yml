@@ -51,7 +51,10 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: bun run db:migrate:preview
 
+      # 미리보기에서는 결과를 공개일 전에도 보여 준다(src/results/index.ts 의 publishedResult)
       - run: bun run build
+        env:
+          VITE_PREVIEW: 'true'
 
       - name: Write secrets file
         env:
