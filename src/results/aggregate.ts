@@ -4,7 +4,7 @@ import { type Answers, type OptionOrder, type Question, type QuestionType, SCALE
 // 집단별 보기에서 답한 사람이 이보다 적은 칸은 숨긴다 (개인정보 조사의 k 출발점).
 // 작은 집단과 연봉 같은 답이 엮이면 그 집단에 속한 사람의 답을 짐작할 수 있다.
 // 전체 보기의 문항은 숨기지 않는다. 문항 하나의 분포는 다른 답과 엮이지 않아 한 사람의 답이 드러나지 않는다.
-// 대신 이보다 적은 사람이 답한 문항에는 오차가 크다고 알린다.
+// 대신 이보다 적은 사람이 답한 문항에는 몇 명의 답에 따라 비율이 크게 달라진다고 알린다.
 export const MIN_GROUP = 30
 // 전체 보기에서 답한 사람이 이보다 적은 문항은 비율 대신 인원으로 보여 준다. "4명 중 2명"이 "50%"로 인용되지 않게 한다.
 export const FEW_ANSWERED = 10
@@ -197,11 +197,6 @@ function breakdown(questions: Question[], responses: Answers[], spec: (typeof BR
 // 결과 화면에서 고를 수 있는 집단 기준. 숨기지 않은 집단이 둘보다 적으면 견줄 것이 없어서 뺀다.
 export function shownBreakdowns(result: ResultSet): Breakdown[] {
   return result.breakdowns.filter((b) => b.groups.filter((g) => g.count >= MIN_GROUP).length >= 2)
-}
-
-// 비율의 95% 오차 범위(최대값, 비율이 50%일 때). 결과 화면이 응답자 수와 함께 알린다.
-export function marginOfError(n: number): number {
-  return 1.96 * Math.sqrt(0.25 / n)
 }
 
 // 화면은 이 집계만 읽는다. 원본 응답은 공개 페이지로 넘어가지 않는다.

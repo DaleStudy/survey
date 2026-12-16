@@ -8,7 +8,7 @@ export interface Highlight {
 
 // 회차 ID → 핵심 발견
 export const HIGHLIGHTS: Record<string, Highlight[]> = {
-  // 응답자 126명이라 비율에 ±9%p쯤 오차가 있다. 그보다 작은 차이로 순위를 매기지 않는다.
+  // 응답자가 126명뿐이라 몇 명의 답에 따라 비율이 쉽게 바뀐다. 10%p보다 작은 차이로 순위를 매기지 않는다.
   '2026': [
     {
       title: 'AI가 코드 대부분을 써요',

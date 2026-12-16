@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { questionsFor } from '@/questions/survey'
-import { BREAKDOWNS, MIN_GROUP, aggregate, marginOfError, shownBreakdowns } from './aggregate'
+import { BREAKDOWNS, MIN_GROUP, aggregate, shownBreakdowns } from './aggregate'
 
 const QUESTIONS = questionsFor('2026')!
 
@@ -75,10 +75,6 @@ describe('aggregate', () => {
   })
 })
 
-test('오차 범위는 응답자가 많을수록 줄어든다', () => {
-  expect(marginOfError(100)).toBeCloseTo(0.098, 3)
-  expect(marginOfError(400)).toBeCloseTo(0.049, 3)
-})
 
 describe('집단 기준', () => {
   for (const spec of BREAKDOWNS) {
