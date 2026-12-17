@@ -2,6 +2,7 @@ import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { Heading, Icon, Tag, Text } from 'daleui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { findEdition } from '@/editions'
+import { koDate } from '@/lib/date'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
 import { MyPosition } from '@/components/MyPosition'
@@ -169,6 +170,11 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
   const sections = [...new Map(result.questions.map((q) => [q.sectionId, q.section]))]
   const comparisons = useMemo(() => comparisonViews(result), [result])
   const highlights = HIGHLIGHTS[result.edition] ?? []
+  const edition = findEdition(result.edition)
+  const fieldwork =
+    edition?.opensAt && edition.closesAt && edition.recruitedVia
+      ? `${koDate(edition.opensAt, true)}부터 ${koDate(edition.closesAt)}까지 ${edition.recruitedVia}에 공유해 모집했어요.`
+      : undefined
   // 연봉 문항을 숨겼으면(응답자가 적으면) 나와 비교하기를 두지 않는다
   const canCompare = distribution(result) !== undefined
   const active = useActiveSection([...sections.map(([id]) => id), ...(comparisons.length ? ['compare'] : []), ...(canCompare ? ['me'] : []), 'method'])
@@ -304,9 +310,10 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
               </Heading>
               {/* 오차 범위는 무작위 표본을 전제로 한 값이라 스스로 참여한 설문에는 적지 않는다(AAPOR 공개 기준) */}
               <Text style={{ lineHeight: 1.75 }}>
-                온라인 익명 설문이에요. 이름, 이메일, 로그인 정보는 수집하지 않았고 만 14세 이상만 참여했어요.
-                나눠 보기에서는 {MIN_GROUP}명보다 적은 집단을 숨겼고, 그래서 견줄 집단이 둘보다 적은 기준은 뺐어요. 답한 사람이 {FEW_ANSWERED}명보다 적은 문항은 비율 대신 인원으로 보여 줘요.
+                온라인 익명 설문이에요. {fieldwork && `${fieldwork} `}
                 자발적으로 참여한 {result.total.toLocaleString()}명의 응답을 집계했어요. 결과는 응답자들의 경험을 보여 주며, 한국 개발자 전체를 대표하지는 않아요.
+                이름, 이메일, 로그인 정보는 수집하지 않았고 만 14세 이상만 참여했어요. 나눠 보기에서는 {MIN_GROUP}명보다 적은 집단을 숨겼고, 그래서 견줄
+                집단이 둘보다 적은 기준은 뺐어요. 답한 사람이 {FEW_ANSWERED}명보다 적은 문항은 비율 대신 인원으로 보여 줘요.
               </Text>
             </section>
           </div>

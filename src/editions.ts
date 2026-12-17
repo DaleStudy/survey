@@ -10,6 +10,8 @@ export interface Edition {
   // 응답 마감. 이 시각부터 화면과 서버가 응답을 막는다.
   closesAt?: string
   resultsAt?: string
+  // 응답자를 모은 곳. 결과 화면의 조사 방법에 기간과 함께 적는다(AAPOR 공개 기준). "…에 공유해 모집했어요" 앞에 들어간다.
+  recruitedVia?: string
   // 원본 응답을 지우는 날. 동의 화면과 처리방침에 공개한 약속이다.
   deleteAt?: string
   // 완료 화면에서 개발자 유형을 보여 주는지
@@ -26,6 +28,8 @@ export const EDITIONS: Edition[] = ([
     opensAt: '2026-11-16',
     closesAt: '2026-12-13T23:59:59+09:00',
     resultsAt: '2026-12-21',
+    // 공지한 곳: 달레 스터디 Discord, LinkedIn·Threads·X·Bluesky·Facebook, GeekNews·OKKY, 참여자들의 사내 메신저와 단톡방
+    recruitedVia: '달레 스터디 Discord, 운영진과 참여자의 SNS, 개발자 커뮤니티',
     deleteAt: '2027-12-31',
     devTypes: true,
   },
