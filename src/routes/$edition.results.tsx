@@ -13,7 +13,7 @@ import { publishedResult } from '@/results'
 import { type Breakdown, FEW_ANSWERED, MIN_GROUP, type ResultSet, shownBreakdowns } from '@/results/aggregate'
 import { comparisonViews } from '@/results/comparisons'
 import { HIGHLIGHTS, type Highlight } from '@/results/highlights'
-import { distribution } from '@/results/position'
+import { availableMetrics } from '@/results/position'
 
 // 화면은 집계(src/results/<회차>.json)만 읽는다. 원본 응답은 여기로 오지 않는다.
 // 집계가 아직 없으면 공개일과 분석 방법을 알리는 예고 화면을 보여 준다.
@@ -175,8 +175,8 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
     edition?.opensAt && edition.closesAt && edition.recruitedVia
       ? `${koDate(edition.opensAt, true)}부터 ${koDate(edition.closesAt)}까지 ${edition.recruitedVia}에 공유해 모집했어요.`
       : undefined
-  // 연봉 문항을 숨겼으면(응답자가 적으면) 나와 비교하기를 두지 않는다
-  const canCompare = distribution(result) !== undefined
+  // 비교할 수 있는 항목이 없으면(문항을 숨겼거나 답한 사람이 적으면) 나와 비교하기를 두지 않는다
+  const canCompare = availableMetrics(result).length > 0
   const active = useActiveSection([...sections.map(([id]) => id), ...(comparisons.length ? ['compare'] : []), ...(canCompare ? ['me'] : []), 'method'])
   const count = (id: string) => result.questions.filter((q) => q.sectionId === id).length
   const wrap: React.CSSProperties = { maxWidth: 1120, margin: '0 auto', padding: '0 24px', boxSizing: 'border-box' }
