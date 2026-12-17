@@ -3,7 +3,7 @@ import { RESULTS, SAMPLE_RESULTS } from '.'
 import { HIGHLIGHTS } from './highlights'
 import { sharedCharts } from './share'
 
-describe('핵심 발견', () => {
+describe('핵심 인사이트', () => {
   const entries = { ...RESULTS, ...SAMPLE_RESULTS }
 
   for (const [edition, highlights] of Object.entries(HIGHLIGHTS)) {

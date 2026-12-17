@@ -211,7 +211,10 @@ const cell: React.CSSProperties = {
 // 차트 한 장의 공유 주소(/<회차>/results/<id>)를 복사하거나 OS 공유 창으로 보낸다. 집단별 보기는 담지 않는다.
 // 휴대폰에서 버튼이 제목 옆 한 줄에 들어가도록 아이콘만 둔다. 무엇을 하는지는 aria-label 과 title 로 알린다.
 function ChartShareButton({ edition, id, title }: { edition: string; id: string; title: string }) {
-  const { nativeShare, status, copy, share } = useShare(`${SITE_URL}/${edition}/results/${id}`, title)
+  // 지금 보고 있는 사이트의 주소로 만든다. 미리보기에서 운영 주소를 주면, 운영은 공개일 전에 결과를 숨겨서 404 가 난다.
+  // 서버 렌더링에는 창이 없어서 운영 주소를 쓴다. 주소는 누를 때만 쓰이고 화면에 그리지 않는다.
+  const origin = typeof window === 'undefined' ? SITE_URL : window.location.origin
+  const { nativeShare, status, copy, share } = useShare(`${origin}/${edition}/results/${id}`, title)
   const label = nativeShare ? '이 차트 공유하기' : '이 차트 링크 복사하기'
   return (
     <span style={{ flexShrink: 0 }}>
