@@ -232,7 +232,8 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
                 <Figure label="주제" value={`${sections.length}가지`} />
               </dl>
             </div>
-            <img src={RESULTS_IMAGE} alt="" width={1200} height={630} style={{ ...heroImage, flex: '1 1 360px', minWidth: 0, maxWidth: 520 }} />
+            {/* 첫 화면에서 가장 큰 그림이라 먼저 받는다(LCP) */}
+            <img src={RESULTS_IMAGE} alt="" width={1200} height={630} fetchPriority="high" style={{ ...heroImage, flex: '1 1 360px', minWidth: 0, maxWidth: 520 }} />
           </div>
           {highlights.length > 0 && <Highlights highlights={highlights} result={result} />}
         </section>
@@ -376,16 +377,55 @@ function SectionTitle({ id, icon, children }: { id: string; icon: React.Componen
 const HIGHLIGHTS_CSS = `
 .hl-list { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-16); }
 .hl-dots { display: none; }
+.hl-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 720px) {
-  .hl-list { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -24px; padding: 0 24px; scroll-padding-inline: 24px; }
+  /* 끝에서 더 밀어도 페이지가 움직이거나 뒤로 가기가 시작되지 않게 가로축만 가둔다(세로 스크롤은 페이지로 넘긴다) */
+  .hl-list { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -24px; padding: 0 24px; scroll-padding-inline: 24px; touch-action: manipulation; }
   .hl-list > li { flex: 0 0 86%; scroll-snap-align: start; }
   .hl-dots { display: flex; justify-content: center; gap: 8px; }
+  .hl-dots button { touch-action: manipulation; }
+  .hl-dots button:focus-visible, .hl-list:focus-visible { outline: 2px solid var(--colors-fg-brand); outline-offset: 2px; border-radius: 6px; }
 }
 `
 
 function Highlights({ highlights, result }: { highlights: Highlight[]; result: ResultSet }) {
   const list = useRef<HTMLOListElement>(null)
   const [current, setCurrent] = useState(0)
+  // 좁은 화면에서만 옆으로 넘긴다. 그때만 목록에 키보드 초점을 줘서 화살표로 넘길 수 있게 한다.
+  const [scrollable, setScrollable] = useState(false)
+  // 넘기기를 마친 뒤 화면 낭독기에 읽어 줄 위치. 처음 그릴 때는 비워 둔다.
+  const [status, setStatus] = useState('')
+  useEffect(() => {
+    const el = list.current
+    if (!el) return
+    const measure = () => setScrollable(el.scrollWidth > el.clientWidth)
+    measure()
+    const resize = new ResizeObserver(measure)
+    resize.observe(el)
+    // 손을 뗀 뒤 멈춘 카드를 알린다. scrollend 가 없는 브라우저는 마지막 scroll 뒤 잠깐 기다린다.
+    let settled = 0
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const settle = () => {
+      const left = el.scrollLeft
+      const cards = [...el.children] as HTMLElement[]
+      const i = cards.reduce((best, c, k) => (Math.abs(c.offsetLeft - el.offsetLeft - 24 - left) < Math.abs(cards[best].offsetLeft - el.offsetLeft - 24 - left) ? k : best), 0)
+      if (i !== settled) setStatus(`${cards.length}개 중 ${i + 1}번째 인사이트`)
+      settled = i
+    }
+    const onScroll = () => {
+      clearTimeout(timer)
+      timer = setTimeout(settle, 150)
+    }
+    const native = 'onscrollend' in window
+    if (native) el.addEventListener('scrollend', settle)
+    else el.addEventListener('scroll', onScroll)
+    return () => {
+      resize.disconnect()
+      clearTimeout(timer)
+      el.removeEventListener('scrollend', settle)
+      el.removeEventListener('scroll', onScroll)
+    }
+  }, [])
   // 좁은 화면에서 지금 보이는 카드. 아래 점이 따라간다.
   useEffect(() => {
     const el = list.current
@@ -401,7 +441,9 @@ function Highlights({ highlights, result }: { highlights: Highlight[]; result: R
   }, [])
   const go = (i: number) => {
     const li = list.current?.children[i] as HTMLElement | undefined
-    if (li && list.current) list.current.scrollTo({ left: li.offsetLeft - list.current.offsetLeft - 24, behavior: 'smooth' })
+    // 움직임 줄이기를 켠 사람에게는 부드럽게 넘기지 않는다
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    if (li && list.current) list.current.scrollTo({ left: li.offsetLeft - list.current.offsetLeft - 24, behavior })
   }
   return (
     <section aria-labelledby="highlights-title" style={{ width: '100%', marginTop: 'var(--spacing-20)', display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)' }}>
@@ -409,7 +451,7 @@ function Highlights({ highlights, result }: { highlights: Highlight[]; result: R
       <Heading level={2} size={4} id="highlights-title">
         핵심 인사이트
       </Heading>
-      <ol ref={list} className="hl-list">
+      <ol ref={list} className="hl-list" aria-labelledby="highlights-title" tabIndex={scrollable ? 0 : undefined}>
         {highlights.map((h, i) => (
           <li key={h.title} data-index={i} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)', padding: '24px 24px 8px', borderRadius: 'var(--radii-lg)', border: rule, background: 'var(--colors-app-bg)' }}>
             {/* 인사이트를 먼저 읽고 근거 막대를 본다 */}
@@ -430,7 +472,10 @@ function Highlights({ highlights, result }: { highlights: Highlight[]; result: R
           </li>
         ))}
       </ol>
-      <div className="hl-dots">
+      <p className="hl-status" role="status">
+        {status}
+      </p>
+      <div className="hl-dots" role="group" aria-label="인사이트 고르기">
         {highlights.map((h, i) => (
           <button
             key={h.title}
