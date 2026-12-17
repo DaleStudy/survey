@@ -28,21 +28,37 @@ export function MyPosition({ result }: { result: ResultSet }) {
   const segments = KEYS.map((key) => ({ key, label: metric[key], color: COLORS[key] }))
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--spacing-12)' }}>
-        <Select
-          label="무엇을 비교할까요?"
-          value={metric.id}
-          onChange={(e) => {
-            setMetricId(e.target.value)
-            setMine('')
-          }}
-        >
-          {metrics.map((m) => (
-            <option key={m.id} value={m.id}>
+      {/* 비교할 항목은 드롭다운 대신 버튼으로 모두 보여 준다. 드롭다운은 열어 보기 전에는 다른 항목이 있는 줄 모른다. */}
+      <div role="group" aria-label="무엇을 비교할까요?" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-8)' }}>
+        {metrics.map((m) => {
+          const on = m.id === metric.id
+          return (
+            <button
+              key={m.id}
+              type="button"
+              aria-pressed={on}
+              onClick={() => {
+                setMetricId(m.id)
+                setMine('')
+              }}
+              style={{
+                minHeight: 40,
+                padding: '0 var(--spacing-16)',
+                borderRadius: 999,
+                border: `1px solid ${on ? 'var(--colors-fg-brand)' : 'var(--colors-border-neutral)'}`,
+                background: on ? 'var(--colors-bg-brand)' : 'var(--colors-app-bg)',
+                color: on ? 'var(--colors-fg-brand)' : 'inherit',
+                fontSize: 14,
+                fontWeight: on ? 700 : 500,
+                cursor: 'pointer',
+              }}
+            >
               {m.name}
-            </option>
-          ))}
-        </Select>
+            </button>
+          )
+        })}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--spacing-12)' }}>
         <Select
           label="누구와 비교할까요?"
           value={by}
