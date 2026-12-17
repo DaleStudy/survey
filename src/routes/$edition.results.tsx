@@ -2,6 +2,8 @@ import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { Heading, Icon, Tag, Text } from 'daleui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { findEdition } from '@/editions'
+import { heroImage } from '@/lib/brand'
+import { ogImage } from '@/lib/og'
 import { koDate } from '@/lib/date'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
@@ -10,10 +12,13 @@ import { ComparisonResult, QuestionResult } from '@/components/ResultCards'
 import { UpcomingResults } from '@/components/UpcomingResults'
 import { sectionIcon } from '@/questions/sectionIcons'
 import { publishedResult } from '@/results'
-import { type Breakdown, FEW_ANSWERED, MIN_GROUP, type ResultSet, shownBreakdowns } from '@/results/aggregate'
+import { type Breakdown, type ResultSet, shownBreakdowns } from '@/results/aggregate'
 import { comparisonViews } from '@/results/comparisons'
 import { HIGHLIGHTS, type Highlight } from '@/results/highlights'
-import { distribution } from '@/results/position'
+import { availableMetrics } from '@/results/position'
+
+// 결과 화면 머리의 일러스트이자 공유 미리보기 이미지(scripts/type-images.ts 의 results)
+const RESULTS_IMAGE = '/types/results.jpg'
 
 // 화면은 집계(src/results/<회차>.json)만 읽는다. 원본 응답은 여기로 오지 않는다.
 // 집계가 아직 없으면 공개일과 분석 방법을 알리는 예고 화면을 보여 준다.
@@ -27,7 +32,15 @@ export const Route = createFileRoute('/$edition/results')({
     if (!edition.survey || !edition.resultsAt) throw notFound()
     return { kind: 'upcoming' as const, title: edition.title, edition: { ...edition, resultsAt: edition.resultsAt } }
   },
-  head: ({ loaderData }) => ({ meta: [{ title: loaderData ? `${loaderData.title} 결과` : '결과' }] }),
+  head: ({ loaderData }) => ({
+    meta: loaderData
+      ? [
+          { title: `${loaderData.title} 결과` },
+          { property: 'og:title', content: `${loaderData.title} 결과` },
+          ...ogImage(RESULTS_IMAGE, '개발자들이 벽에 붙은 차트를 공개하며 함께 기뻐하는 그림'),
+        ]
+      : [{ title: '결과' }],
+  }),
   component: ResultsPage,
 })
 
@@ -175,8 +188,8 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
     edition?.opensAt && edition.closesAt && edition.recruitedVia
       ? `${koDate(edition.opensAt, true)}부터 ${koDate(edition.closesAt)}까지 ${edition.recruitedVia}에 공유해 모집했어요.`
       : undefined
-  // 연봉 문항을 숨겼으면(응답자가 적으면) 나와 비교하기를 두지 않는다
-  const canCompare = distribution(result) !== undefined
+  // 비교할 수 있는 항목이 없으면(문항을 숨겼거나 답한 사람이 적으면) 나와 비교하기를 두지 않는다
+  const canCompare = availableMetrics(result).length > 0
   const active = useActiveSection([...sections.map(([id]) => id), ...(comparisons.length ? ['compare'] : []), ...(canCompare ? ['me'] : []), 'method'])
   const count = (id: string) => result.questions.filter((q) => q.sectionId === id).length
   const wrap: React.CSSProperties = { maxWidth: 1120, margin: '0 auto', padding: '0 24px', boxSizing: 'border-box' }
@@ -204,15 +217,21 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
           <Link to="/results" style={{ display: 'inline-flex', gap: 'var(--spacing-4)', alignItems: 'center', minHeight: 32, color: 'inherit', fontWeight: 500, textDecoration: 'none' }}>
             <Icon name="chevronLeft" size="sm" /> 모든 회차 결과
           </Link>
-          <Heading level={1} wordBreak="cjk" style={{ fontSize: 'clamp(2rem, 2.5vw + 1.25rem, 3rem)', fontWeight: 800, letterSpacing: '-0.03em' }}>
-            {title} 결과
-          </Heading>
-          <dl style={{ margin: 'var(--spacing-8) 0 0', display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-12)' }}>
-            <Figure label="응답자" value={`${result.total.toLocaleString()}명`} brand />
-            <Figure label="문항" value={`${result.questions.length}개`} />
-            <Figure label="주제" value={`${sections.length}가지`} />
-          </dl>
-          {highlights.length > 0 && <Highlights highlights={highlights} />}
+          {/* 넓은 화면은 제목 옆에 그림을 두고, 좁으면 그림이 숫자 아래로 내려간다 */}
+          <div style={{ width: '100%', display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-32)', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ flex: '1 1 420px', display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)', alignItems: 'flex-start' }}>
+              <Heading level={1} wordBreak="cjk" style={{ fontSize: 'clamp(2rem, 2.5vw + 1.25rem, 3rem)', fontWeight: 800, letterSpacing: '-0.03em' }}>
+                {title} 결과
+              </Heading>
+              <dl style={{ margin: 'var(--spacing-8) 0 0', display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-12)' }}>
+                <Figure label="응답자" value={`${result.total.toLocaleString()}명`} brand />
+                <Figure label="문항" value={`${result.questions.length}개`} />
+                <Figure label="주제" value={`${sections.length}가지`} />
+              </dl>
+            </div>
+            <img src={RESULTS_IMAGE} alt="" width={1200} height={630} style={{ ...heroImage, flex: '1 1 360px', minWidth: 0, maxWidth: 520 }} />
+          </div>
+          {highlights.length > 0 && <Highlights highlights={highlights} edition={result.edition} />}
         </section>
 
         <div style={{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--colors-app-bg)', borderTop: rule, borderBottom: rule }}>
@@ -312,8 +331,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
               <Text style={{ lineHeight: 1.75 }}>
                 온라인 익명 설문이에요. {fieldwork && `${fieldwork} `}
                 자발적으로 참여한 {result.total.toLocaleString()}명의 응답을 집계했어요. 결과는 응답자들의 경험을 보여 주며, 한국 개발자 전체를 대표하지는 않아요.
-                이름, 이메일, 로그인 정보는 수집하지 않았고 만 14세 이상만 참여했어요. 나눠 보기에서는 {MIN_GROUP}명보다 적은 집단을 숨겼고, 그래서 견줄
-                집단이 둘보다 적은 기준은 뺐어요. 답한 사람이 {FEW_ANSWERED}명보다 적은 문항은 비율 대신 인원으로 보여 줘요.
+                이름, 이메일, 로그인 정보는 수집하지 않았고 만 14세 이상만 참여했어요. 응답자가 적은 집단은 누군지 짐작할 수 없게 나눠 보기에서 숨겼어요.
               </Text>
             </section>
           </div>
@@ -349,29 +367,88 @@ function SectionTitle({ id, icon, children }: { id: string; icon: React.Componen
   )
 }
 
-// 발견마다 근거 차트로 내려가는 링크를 단다. 차트 카드의 id 가 공유 차트 id 와 같다.
-function Highlights({ highlights }: { highlights: Highlight[] }) {
+// 발견마다 근거 차트의 공유 이미지(public/og/<회차>/results/<차트>.jpg)를 싣고 그 차트로 내려가는 링크를 단다.
+// 카드 id 가 공유 차트 id 와 같다. 넓은 화면은 두 줄로 펼치고, 좁은 화면은 옆으로 넘기는 카드로 바꾼다(HIGHLIGHTS_CSS).
+// 저절로 넘어가지는 않는다. 첫 장 말고는 잘 안 보이고, 화면 낭독기로 읽기도 어렵다.
+const HIGHLIGHTS_CSS = `
+.hl-list { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-16); }
+.hl-dots { display: none; }
+@media (max-width: 720px) {
+  .hl-list { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -24px; padding: 0 24px; scroll-padding-inline: 24px; }
+  .hl-list > li { flex: 0 0 86%; scroll-snap-align: start; }
+  .hl-dots { display: flex; justify-content: center; gap: 8px; }
+}
+`
+
+function Highlights({ highlights, edition }: { highlights: Highlight[]; edition: string }) {
+  const list = useRef<HTMLOListElement>(null)
+  const [current, setCurrent] = useState(0)
+  // 좁은 화면에서 지금 보이는 카드. 아래 점이 따라간다.
+  useEffect(() => {
+    const el = list.current
+    if (!el) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) setCurrent(Number((e.target as HTMLElement).dataset.index))
+      },
+      { root: el, threshold: 0.6 },
+    )
+    for (const li of el.children) observer.observe(li)
+    return () => observer.disconnect()
+  }, [])
+  const go = (i: number) => {
+    const li = list.current?.children[i] as HTMLElement | undefined
+    if (li && list.current) list.current.scrollTo({ left: li.offsetLeft - list.current.offsetLeft - 24, behavior: 'smooth' })
+  }
   return (
     <section aria-labelledby="highlights-title" style={{ width: '100%', marginTop: 'var(--spacing-20)', display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)' }}>
+      <style>{HIGHLIGHTS_CSS}</style>
       <Heading level={2} size={4} id="highlights-title">
         핵심 발견
       </Heading>
-      <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 'var(--spacing-16)' }}>
-        {highlights.map((h) => (
-          <li key={h.title} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)', padding: '20px 24px', borderRadius: 'var(--radii-lg)', border: rule }}>
-            <Heading level={3} size={5} wordBreak="cjk" style={{ fontSize: '1.0625rem', lineHeight: 1.5 }}>
-              {h.title}
-            </Heading>
-            <Text style={{ flex: 1, lineHeight: 1.75 }}>{h.text}</Text>
-            <a
-              href={`#${h.chart}`}
-              style={{ display: 'inline-flex', gap: 'var(--spacing-4)', alignItems: 'center', alignSelf: 'flex-start', minHeight: 44, color: 'var(--colors-fg-brand)', fontWeight: 600, textDecoration: 'none' }}
-            >
-              차트 보기 <Icon name="chevronRight" size="sm" />
-            </a>
+      <ol ref={list} className="hl-list">
+        {highlights.map((h, i) => (
+          <li key={h.title} data-index={i} style={{ display: 'flex', flexDirection: 'column', borderRadius: 'var(--radii-lg)', border: rule, overflow: 'hidden', background: 'var(--colors-app-bg)' }}>
+            {/* 카드 글이 같은 내용을 말하므로 그림은 읽지 않게 둔다. 공유 이미지가 없는 회차(예시)는 그림 없이 보인다. */}
+            <img
+              src={`/og/${edition}/results/${h.chart}.jpg`}
+              alt=""
+              width={1200}
+              height={630}
+              loading="lazy"
+              onError={(e) => (e.currentTarget.style.display = 'none')}
+              style={{ display: 'block', width: '100%', height: 'auto', borderBottom: rule }}
+            />
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)', padding: '20px 24px 12px' }}>
+              <Heading level={3} size={5} wordBreak="cjk" style={{ fontSize: '1.125rem', lineHeight: 1.5 }}>
+                <span style={{ color: 'var(--colors-fg-brand)', marginRight: 8 }}>{String(i + 1).padStart(2, '0')}</span>
+                {h.title}
+              </Heading>
+              <Text style={{ flex: 1, lineHeight: 1.75 }}>{h.text}</Text>
+              <a
+                href={`#${h.chart}`}
+                style={{ display: 'inline-flex', gap: 'var(--spacing-4)', alignItems: 'center', alignSelf: 'flex-start', minHeight: 44, color: 'var(--colors-fg-brand)', fontWeight: 600, textDecoration: 'none' }}
+              >
+                차트 보기 <Icon name="chevronRight" size="sm" />
+              </a>
+            </div>
           </li>
         ))}
       </ol>
+      <div className="hl-dots">
+        {highlights.map((h, i) => (
+          <button
+            key={h.title}
+            type="button"
+            aria-label={`${i + 1}번째 발견 보기`}
+            aria-current={i === current ? 'true' : undefined}
+            onClick={() => go(i)}
+            style={{ width: 24, height: 24, padding: 0, border: 0, background: 'transparent', cursor: 'pointer', display: 'grid', placeItems: 'center' }}
+          >
+            <span style={{ width: i === current ? 20 : 8, height: 8, borderRadius: 4, background: i === current ? 'var(--colors-fg-brand)' : 'var(--colors-bg-neutral-active)', transition: 'width 0.2s' }} />
+          </button>
+        ))}
+      </div>
     </section>
   )
 }

@@ -437,18 +437,24 @@ export function ResultChart({ q, breakdown }: { q: QuestionStat; breakdown?: Bre
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
-      <div ref={box} style={legend ? { maxWidth: WAFFLE_WIDTH } : undefined}>
-        <Chart definition={definition} height={legend && boxWidth ? Math.round((boxWidth / WAFFLE_COLUMNS) * WAFFLE_ROWS) : height} ariaLabel={q.label} />
-      </div>
-      {legend && (
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: '6px 16px' }}>
-          {legend.map((item) => (
-            <li key={item.name} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}>
-              <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 3, background: item.color, flexShrink: 0 }} />
-              {item.name}
-            </li>
-          ))}
-        </ul>
+      {legend ? (
+        // 넓은 화면에서는 범례를 와플 오른쪽에 세로로 두고, 좁으면 아래로 내린다. 와플이 혼자 있으면 오른쪽이 비어 보인다.
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-16) var(--spacing-32)', alignItems: 'center' }}>
+          <div ref={box} style={{ flex: '1 1 320px', maxWidth: WAFFLE_WIDTH }}>
+            <Chart definition={definition} height={boxWidth ? Math.round((boxWidth / WAFFLE_COLUMNS) * WAFFLE_ROWS) : height} ariaLabel={q.label} />
+          </div>
+          <ul style={{ flex: '1 1 220px', listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {legend.map((item) => (
+              <li key={item.name} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14, lineHeight: 1.5 }}>
+                {/* 이름이 두 줄로 넘어가도 색 표시는 첫 줄에 맞춘다 */}
+                <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 3, background: item.color, flexShrink: 0, marginTop: 6 }} />
+                {item.name}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <Chart definition={definition} height={height} ariaLabel={q.label} />
       )}
       {leftOut.length > 0 && (
         <Text size="sm" muted>
