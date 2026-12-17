@@ -2,6 +2,8 @@ import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { Heading, Icon, Tag, Text } from 'daleui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { findEdition } from '@/editions'
+import { heroImage } from '@/lib/brand'
+import { ogImage } from '@/lib/og'
 import { koDate } from '@/lib/date'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
@@ -15,6 +17,9 @@ import { comparisonViews } from '@/results/comparisons'
 import { HIGHLIGHTS, type Highlight } from '@/results/highlights'
 import { availableMetrics } from '@/results/position'
 
+// 결과 화면 머리의 일러스트이자 공유 미리보기 이미지(scripts/type-images.ts 의 results)
+const RESULTS_IMAGE = '/types/results.jpg'
+
 // 화면은 집계(src/results/<회차>.json)만 읽는다. 원본 응답은 여기로 오지 않는다.
 // 집계가 아직 없으면 공개일과 분석 방법을 알리는 예고 화면을 보여 준다.
 export const Route = createFileRoute('/$edition/results')({
@@ -27,7 +32,15 @@ export const Route = createFileRoute('/$edition/results')({
     if (!edition.survey || !edition.resultsAt) throw notFound()
     return { kind: 'upcoming' as const, title: edition.title, edition: { ...edition, resultsAt: edition.resultsAt } }
   },
-  head: ({ loaderData }) => ({ meta: [{ title: loaderData ? `${loaderData.title} 결과` : '결과' }] }),
+  head: ({ loaderData }) => ({
+    meta: loaderData
+      ? [
+          { title: `${loaderData.title} 결과` },
+          { property: 'og:title', content: `${loaderData.title} 결과` },
+          ...ogImage(RESULTS_IMAGE, '개발자들이 벽에 붙은 차트를 공개하며 함께 기뻐하는 그림'),
+        ]
+      : [{ title: '결과' }],
+  }),
   component: ResultsPage,
 })
 
@@ -204,14 +217,20 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
           <Link to="/results" style={{ display: 'inline-flex', gap: 'var(--spacing-4)', alignItems: 'center', minHeight: 32, color: 'inherit', fontWeight: 500, textDecoration: 'none' }}>
             <Icon name="chevronLeft" size="sm" /> 모든 회차 결과
           </Link>
-          <Heading level={1} wordBreak="cjk" style={{ fontSize: 'clamp(2rem, 2.5vw + 1.25rem, 3rem)', fontWeight: 800, letterSpacing: '-0.03em' }}>
-            {title} 결과
-          </Heading>
-          <dl style={{ margin: 'var(--spacing-8) 0 0', display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-12)' }}>
-            <Figure label="응답자" value={`${result.total.toLocaleString()}명`} brand />
-            <Figure label="문항" value={`${result.questions.length}개`} />
-            <Figure label="주제" value={`${sections.length}가지`} />
-          </dl>
+          {/* 넓은 화면은 제목 옆에 그림을 두고, 좁으면 그림이 숫자 아래로 내려간다 */}
+          <div style={{ width: '100%', display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-32)', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ flex: '1 1 420px', display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)', alignItems: 'flex-start' }}>
+              <Heading level={1} wordBreak="cjk" style={{ fontSize: 'clamp(2rem, 2.5vw + 1.25rem, 3rem)', fontWeight: 800, letterSpacing: '-0.03em' }}>
+                {title} 결과
+              </Heading>
+              <dl style={{ margin: 'var(--spacing-8) 0 0', display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-12)' }}>
+                <Figure label="응답자" value={`${result.total.toLocaleString()}명`} brand />
+                <Figure label="문항" value={`${result.questions.length}개`} />
+                <Figure label="주제" value={`${sections.length}가지`} />
+              </dl>
+            </div>
+            <img src={RESULTS_IMAGE} alt="" width={1200} height={630} style={{ ...heroImage, flex: '1 1 360px', minWidth: 0, maxWidth: 520 }} />
+          </div>
           {highlights.length > 0 && <Highlights highlights={highlights} edition={result.edition} />}
         </section>
 

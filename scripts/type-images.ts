@@ -1,5 +1,5 @@
 // 개발자 유형 일러스트와 대표 이미지를 만든다. 공유 미리보기(og:image)와 유형 카드에 쓴다.
-// OPENAI_API_KEY=$(op read op://dev/OpenAI-DaleStudy/credential) bun scripts/type-images.ts <출력 폴더> [slug...]
+// OPENAI_API_KEY=$(op read op://dev/OPENAI_DALESTUDY/credential) bun scripts/type-images.ts <출력 폴더> [slug...]
 // 가로 1536×1024 로 받아 가운데를 1200×630 으로 잘라 public/types/<slug>.jpg 에 둔다(sips, macOS).
 // 배경이 화면 끝까지 차게 그린다. 위아래를 비우라고 하면 장면이 직선으로 끊기고 빈 띠가 남는다.
 import { mkdir } from 'node:fs/promises'
@@ -30,6 +30,9 @@ const SCENES: Record<string, string> = {
     'A cozy developer community meetup: about eight Korean developers of different ages and genders (women and men, twenties to fifties) sitting around a long shared table with laptops covered in small stickers, coffee mugs and snacks, chatting and smiling. On the wall behind them, a large whiteboard where colorful sticky notes are stacked into a friendly bar chart, and one person is adding a sticky note to it. Warm, collaborative study-group mood.',
   welcome:
     'Four Korean developers of different ages and genders (two women and two men, twenties to fifties) sitting around a round wooden table in a bright cozy study room, each with their own laptop and mug. They smile and wave toward the viewer, and one of them pulls out an empty cushioned chair at the front of the table to invite the viewer to join. In the center of the table, a once-dried potted plant is sprouting fresh teal leaves. Small floating hearts and sparkles, warm, equal and welcoming mood.',
+  // 회차 결과 페이지 머리 그림과 공유 미리보기. 응답이 모여 결과가 공개되는 순간
+  results:
+    'A bright community meetup where about six Korean developers of different ages and genders (women and men, twenties to fifties) gather in front of a large wall board and celebrate the reveal of survey results. The board shows friendly abstract charts made of colorful paper shapes: a bar chart of sticky notes, a square grid of small tiles in several colors, and a dumbbell-shaped line with two dots. One person peels off a cover sheet from the board, others clap or point at the charts with surprised, delighted faces, one holds a laptop. A few paper confetti pieces float. Warm, curious and celebratory mood.',
   default:
     'Six diverse Korean developers of different ages and genders (women and men, from twenties to fifties) standing together in a friendly row, some with laptops, one with a small cute robot, a few speech-bubble shapes with check marks above them, welcoming mood.',
 }
