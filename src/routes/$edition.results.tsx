@@ -181,7 +181,9 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
   const { by } = Route.useSearch()
   const breakdowns = useMemo(() => shownBreakdowns(result), [result])
   const breakdown = breakdowns.find((b) => b.id === by)
-  const sections = [...new Map(result.questions.map((q) => [q.sectionId, q.section]))]
+  // 자유 의견은 차트가 없고 설문을 만든 쪽이 다음 회차에 쓰는 것이라 결과 화면에 두지 않는다. 그것만 있는 주제(마무리)도 빠진다.
+  const questions = result.questions.filter((q) => q.type !== 'long')
+  const sections = [...new Map(questions.map((q) => [q.sectionId, q.section]))]
   const comparisons = useMemo(() => comparisonViews(result), [result])
   const highlights = HIGHLIGHTS[result.edition] ?? []
   const edition = findEdition(result.edition)
@@ -192,7 +194,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
   // 비교할 수 있는 항목이 없으면(문항을 숨겼거나 답한 사람이 적으면) 나와 비교하기를 두지 않는다
   const canCompare = availableMetrics(result).length > 0
   const active = useActiveSection([...sections.map(([id]) => id), ...(comparisons.length ? ['compare'] : []), ...(canCompare ? ['me'] : []), 'method'])
-  const count = (id: string) => result.questions.filter((q) => q.sectionId === id).length
+  const count = (id: string) => questions.filter((q) => q.sectionId === id).length
   const wrap: React.CSSProperties = { maxWidth: 1120, margin: '0 auto', padding: '0 24px', boxSizing: 'border-box' }
 
   return (
@@ -226,7 +228,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
               </Heading>
               <dl style={{ margin: 'var(--spacing-8) 0 0', display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-12)' }}>
                 <Figure label="응답자" value={`${result.total.toLocaleString()}명`} brand />
-                <Figure label="문항" value={`${result.questions.length}개`} />
+                <Figure label="문항" value={`${questions.length}개`} />
                 <Figure label="주제" value={`${sections.length}가지`} />
               </dl>
             </div>
@@ -281,7 +283,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
                 <SectionTitle id={`${sectionId}-title`} icon={sectionIcon(sectionId)}>
                   {section}
                 </SectionTitle>
-                {result.questions
+                {questions
                   .filter((q) => q.sectionId === sectionId)
                   .map((q) => (
                     <QuestionResult key={q.id} q={q} breakdown={breakdown} edition={result.edition} />
