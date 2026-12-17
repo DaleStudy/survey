@@ -16,7 +16,7 @@ const LEAD_SHARE = 0.75
 
 // 전체 보기에서 압도적인 선택지. 답한 사람이 적으면 몇 명의 답에 따라 비율이 크게 달라져서 큰 숫자로 내세우지 않는다.
 function leadOption(q: QuestionStat) {
-  if (q.type === 'long' || q.type === 'scale' || q.answered < MIN_GROUP) return undefined
+  if (q.type === 'scale' || q.answered < MIN_GROUP) return undefined
   const top = q.options.reduce((a, b) => (b.share > a.share ? b : a), q.options[0])
   return top && top.share >= LEAD_SHARE ? top : undefined
 }
@@ -47,7 +47,7 @@ export function QuestionResult({ q, breakdown, edition }: { q: QuestionStat; bre
           </Heading>
           <Text size="sm" muted>
             {q.answered.toLocaleString()}명이 답했어요.{q.type === 'multi' ? ` 여러 개 고를 수 있어서 합이 ${q.answered < FEW_ANSWERED ? '답한 사람 수' : '100%'}를 넘어요.` : ''}
-            {q.type === 'long' ? '' : q.answered < FEW_ANSWERED ? ' 답한 사람이 적어서 비율 대신 인원으로 보여 줘요.' : q.answered < MIN_GROUP ? ' 답한 사람이 적어서 몇 명의 답에 따라 비율이 크게 달라져요.' : ''}
+            {q.answered < FEW_ANSWERED ? ' 답한 사람이 적어서 비율 대신 인원으로 보여 줘요.' : q.answered < MIN_GROUP ? ' 답한 사람이 적어서 몇 명의 답에 따라 비율이 크게 달라져요.' : ''}
           </Text>
         </div>
         <div style={{ display: 'flex', gap: 'var(--spacing-16)', alignItems: 'flex-start', marginLeft: 'auto' }}>
@@ -75,57 +75,51 @@ export function QuestionResult({ q, breakdown, edition }: { q: QuestionStat; bre
           <ChartShareButton edition={edition} id={q.id} title={q.label} />
         </div>
       </div>
-      {q.type === 'long' ? (
-        <Text>자유 의견은 이름이나 회사명처럼 특정인을 알아볼 수 있는 정보를 지운 뒤 따로 정리해요.</Text>
-      ) : (
-        <>
-          <ResultChart q={q} breakdown={breakdown} />
-          <details style={{ paddingTop: 14, borderTop: '1px solid var(--colors-bg-neutral-hover)' }}>
-            <summary style={{ cursor: 'pointer', fontSize: 14, fontWeight: 600 }}>표로 보기</summary>
-            <table style={{ marginTop: 'var(--spacing-8)', borderCollapse: 'collapse', fontSize: 14 }}>
-              <thead>
-                <tr>
-                  <th scope="col" style={cell}>
-                    선택지
+      <ResultChart q={q} breakdown={breakdown} />
+      <details style={{ paddingTop: 14, borderTop: '1px solid var(--colors-bg-neutral-hover)' }}>
+        <summary style={{ cursor: 'pointer', fontSize: 14, fontWeight: 600 }}>표로 보기</summary>
+        <table style={{ marginTop: 'var(--spacing-8)', borderCollapse: 'collapse', fontSize: 14 }}>
+          <thead>
+            <tr>
+              <th scope="col" style={cell}>
+                선택지
+              </th>
+              {groups ? (
+                groups.map((g) => (
+                  <th key={g.group} scope="col" style={cell}>
+                    {breakdown?.groups.find((x) => x.code === g.group)?.label}
                   </th>
-                  {groups ? (
-                    groups.map((g) => (
-                      <th key={g.group} scope="col" style={cell}>
-                        {breakdown?.groups.find((x) => x.code === g.group)?.label}
-                      </th>
-                    ))
-                  ) : (
-                    <th scope="col" style={cell}>
-                      비율
-                    </th>
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {/* 차트와 같은 순서 */}
-                {displayOptions(q).map((o) => (
-                  <tr key={o.code}>
-                    <th scope="row" style={{ ...cell, fontWeight: 400 }}>
-                      {o.label}
-                    </th>
-                    {groups ? (
-                      groups.map((g) => (
-                        <td key={g.group} style={cell}>
-                          {g.hidden ? '숨김' : percent(g.shares[o.code] ?? 0)}
-                        </td>
-                      ))
-                    ) : (
-                      <td style={cell}>
-                        {percent(o.share)} ({o.count.toLocaleString()}명)
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </details>
-        </>
-      )}
+                ))
+              ) : (
+                <th scope="col" style={cell}>
+                  비율
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {/* 차트와 같은 순서 */}
+            {displayOptions(q).map((o) => (
+              <tr key={o.code}>
+                <th scope="row" style={{ ...cell, fontWeight: 400 }}>
+                  {o.label}
+                </th>
+                {groups ? (
+                  groups.map((g) => (
+                    <td key={g.group} style={cell}>
+                      {g.hidden ? '숨김' : percent(g.shares[o.code] ?? 0)}
+                    </td>
+                  ))
+                ) : (
+                  <td style={cell}>
+                    {percent(o.share)} ({o.count.toLocaleString()}명)
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
     </article>
   )
 }

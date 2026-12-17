@@ -37,7 +37,7 @@ export const METRICS: Metric[] = [
   },
   {
     id: 'salary_change',
-    name: '1년 동안의 연봉 인상률',
+    name: '연봉 인상률',
     pick: '1년 전보다 내 연봉은',
     descending: true,
     skip: ['new', 'no_answer'],
