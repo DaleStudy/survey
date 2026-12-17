@@ -1,4 +1,4 @@
-// 결과 페이지 맨 위에 두는 핵심 발견. 결과를 공개할 때 bun run results 로 만든 집계를 보고 사람이 쓴다.
+// 결과 페이지 맨 위에 두는 핵심 인사이트. 결과를 공개할 때 bun run results 로 만든 집계를 보고 사람이 쓴다.
 export interface Highlight {
   title: string
   text: string
@@ -6,7 +6,7 @@ export interface Highlight {
   chart: string
 }
 
-// 회차 ID → 핵심 발견
+// 회차 ID → 핵심 인사이트
 export const HIGHLIGHTS: Record<string, Highlight[]> = {
   // 응답자가 126명뿐이라 몇 명의 답에 따라 비율이 쉽게 바뀐다. 10%p보다 작은 차이로 순위를 매기지 않는다.
   '2026': [

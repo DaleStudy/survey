@@ -5,7 +5,7 @@ import { groupedLines } from '@/results/comparisons'
 import { displayOptions, isResidual } from '@/results/order'
 import { sharedCharts } from '@/results/share'
 
-// 핵심 발견 카드 안의 작은 막대. 근거 차트에서 발견과 관련된 줄 몇 개만 페이지 색으로 그린다.
+// 핵심 인사이트 카드 안의 작은 막대. 근거 차트에서 인사이트와 관련된 줄 몇 개만 페이지 색으로 그린다.
 // 공유 미리보기 이미지는 회차 이름과 주소가 들어 있어 카드마다 되풀이되므로 쓰지 않는다. 전체 차트는 "차트 보기"로 내려가서 본다.
 const ROWS = 5
 // 한 줄에 막대가 둘이면 카드가 길어져서 줄을 덜 놓는다
@@ -44,7 +44,7 @@ function rowsFor(result: ResultSet, chartId: string): { caption: string; legend:
       rows: view.series.flatMap((s, i) => displayOptions(s.q).slice(0, 3).map((o) => ({ label: o.label, bars: [{ share: o.share, color: sides[i] }] }))),
     }
   }
-  // 같은 선택지를 두 문항이 고른 비율. 두 값의 차이가 큰 줄이 발견의 근거가 되므로 차이 순으로 고른다.
+  // 같은 선택지를 두 문항이 고른 비율. 두 값의 차이가 큰 줄이 인사이트의 근거가 되므로 차이 순으로 고른다.
   const lines = groupedLines(view).filter((l) => l.shares.every((s) => s !== undefined))
   const gap = (l: (typeof lines)[number]) => Math.abs((l.shares[0] ?? 0) - (l.shares[l.shares.length - 1] ?? 0))
   return {

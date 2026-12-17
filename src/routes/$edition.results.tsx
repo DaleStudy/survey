@@ -368,7 +368,7 @@ function SectionTitle({ id, icon, children }: { id: string; icon: React.Componen
   )
 }
 
-// 발견마다 근거 차트의 줄 몇 개를 작게 그리고(HighlightChart) 그 차트로 내려가는 링크를 단다.
+// 인사이트마다 근거 차트의 줄 몇 개를 작게 그리고(HighlightChart) 그 차트로 내려가는 링크를 단다.
 // 카드 id 가 공유 차트 id 와 같다. 넓은 화면은 두 줄로 펼치고, 좁은 화면은 옆으로 넘기는 카드로 바꾼다(HIGHLIGHTS_CSS).
 // 저절로 넘어가지는 않는다. 첫 장 말고는 잘 안 보이고, 화면 낭독기로 읽기도 어렵다.
 const HIGHLIGHTS_CSS = `
@@ -405,12 +405,12 @@ function Highlights({ highlights, result }: { highlights: Highlight[]; result: R
     <section aria-labelledby="highlights-title" style={{ width: '100%', marginTop: 'var(--spacing-20)', display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)' }}>
       <style>{HIGHLIGHTS_CSS}</style>
       <Heading level={2} size={4} id="highlights-title">
-        핵심 발견
+        핵심 인사이트
       </Heading>
       <ol ref={list} className="hl-list">
         {highlights.map((h, i) => (
           <li key={h.title} data-index={i} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)', padding: '24px 24px 8px', borderRadius: 'var(--radii-lg)', border: rule, background: 'var(--colors-app-bg)' }}>
-            {/* 발견을 먼저 읽고 근거 막대를 본다 */}
+            {/* 인사이트를 먼저 읽고 근거 막대를 본다 */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
               <Heading level={3} size={5} wordBreak="cjk" style={{ fontSize: '1.125rem', lineHeight: 1.5 }}>
                 <span style={{ color: 'var(--colors-fg-brand)', marginRight: 8 }}>{String(i + 1).padStart(2, '0')}</span>
@@ -433,7 +433,7 @@ function Highlights({ highlights, result }: { highlights: Highlight[]; result: R
           <button
             key={h.title}
             type="button"
-            aria-label={`${i + 1}번째 발견 보기`}
+            aria-label={`${i + 1}번째 인사이트 보기`}
             aria-current={i === current ? 'true' : undefined}
             onClick={() => go(i)}
             style={{ width: 24, height: 24, padding: 0, border: 0, background: 'transparent', cursor: 'pointer', display: 'grid', placeItems: 'center' }}
