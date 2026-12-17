@@ -212,7 +212,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
             <Figure label="문항" value={`${result.questions.length}개`} />
             <Figure label="주제" value={`${sections.length}가지`} />
           </dl>
-          {highlights.length > 0 && <Highlights highlights={highlights} />}
+          {highlights.length > 0 && <Highlights highlights={highlights} edition={result.edition} />}
         </section>
 
         <div style={{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--colors-app-bg)', borderTop: rule, borderBottom: rule }}>
@@ -348,29 +348,88 @@ function SectionTitle({ id, icon, children }: { id: string; icon: React.Componen
   )
 }
 
-// 발견마다 근거 차트로 내려가는 링크를 단다. 차트 카드의 id 가 공유 차트 id 와 같다.
-function Highlights({ highlights }: { highlights: Highlight[] }) {
+// 발견마다 근거 차트의 공유 이미지(public/og/<회차>/results/<차트>.jpg)를 싣고 그 차트로 내려가는 링크를 단다.
+// 카드 id 가 공유 차트 id 와 같다. 넓은 화면은 두 줄로 펼치고, 좁은 화면은 옆으로 넘기는 카드로 바꾼다(HIGHLIGHTS_CSS).
+// 저절로 넘어가지는 않는다. 첫 장 말고는 잘 안 보이고, 화면 낭독기로 읽기도 어렵다.
+const HIGHLIGHTS_CSS = `
+.hl-list { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-16); }
+.hl-dots { display: none; }
+@media (max-width: 720px) {
+  .hl-list { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -24px; padding: 0 24px; scroll-padding-inline: 24px; }
+  .hl-list > li { flex: 0 0 86%; scroll-snap-align: start; }
+  .hl-dots { display: flex; justify-content: center; gap: 8px; }
+}
+`
+
+function Highlights({ highlights, edition }: { highlights: Highlight[]; edition: string }) {
+  const list = useRef<HTMLOListElement>(null)
+  const [current, setCurrent] = useState(0)
+  // 좁은 화면에서 지금 보이는 카드. 아래 점이 따라간다.
+  useEffect(() => {
+    const el = list.current
+    if (!el) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) setCurrent(Number((e.target as HTMLElement).dataset.index))
+      },
+      { root: el, threshold: 0.6 },
+    )
+    for (const li of el.children) observer.observe(li)
+    return () => observer.disconnect()
+  }, [])
+  const go = (i: number) => {
+    const li = list.current?.children[i] as HTMLElement | undefined
+    if (li && list.current) list.current.scrollTo({ left: li.offsetLeft - list.current.offsetLeft - 24, behavior: 'smooth' })
+  }
   return (
     <section aria-labelledby="highlights-title" style={{ width: '100%', marginTop: 'var(--spacing-20)', display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)' }}>
+      <style>{HIGHLIGHTS_CSS}</style>
       <Heading level={2} size={4} id="highlights-title">
         핵심 발견
       </Heading>
-      <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 'var(--spacing-16)' }}>
-        {highlights.map((h) => (
-          <li key={h.title} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)', padding: '20px 24px', borderRadius: 'var(--radii-lg)', border: rule }}>
-            <Heading level={3} size={5} wordBreak="cjk" style={{ fontSize: '1.0625rem', lineHeight: 1.5 }}>
-              {h.title}
-            </Heading>
-            <Text style={{ flex: 1, lineHeight: 1.75 }}>{h.text}</Text>
-            <a
-              href={`#${h.chart}`}
-              style={{ display: 'inline-flex', gap: 'var(--spacing-4)', alignItems: 'center', alignSelf: 'flex-start', minHeight: 44, color: 'var(--colors-fg-brand)', fontWeight: 600, textDecoration: 'none' }}
-            >
-              차트 보기 <Icon name="chevronRight" size="sm" />
-            </a>
+      <ol ref={list} className="hl-list">
+        {highlights.map((h, i) => (
+          <li key={h.title} data-index={i} style={{ display: 'flex', flexDirection: 'column', borderRadius: 'var(--radii-lg)', border: rule, overflow: 'hidden', background: 'var(--colors-app-bg)' }}>
+            {/* 카드 글이 같은 내용을 말하므로 그림은 읽지 않게 둔다. 공유 이미지가 없는 회차(예시)는 그림 없이 보인다. */}
+            <img
+              src={`/og/${edition}/results/${h.chart}.jpg`}
+              alt=""
+              width={1200}
+              height={630}
+              loading="lazy"
+              onError={(e) => (e.currentTarget.style.display = 'none')}
+              style={{ display: 'block', width: '100%', height: 'auto', borderBottom: rule }}
+            />
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)', padding: '20px 24px 12px' }}>
+              <Heading level={3} size={5} wordBreak="cjk" style={{ fontSize: '1.125rem', lineHeight: 1.5 }}>
+                <span style={{ color: 'var(--colors-fg-brand)', marginRight: 8 }}>{String(i + 1).padStart(2, '0')}</span>
+                {h.title}
+              </Heading>
+              <Text style={{ flex: 1, lineHeight: 1.75 }}>{h.text}</Text>
+              <a
+                href={`#${h.chart}`}
+                style={{ display: 'inline-flex', gap: 'var(--spacing-4)', alignItems: 'center', alignSelf: 'flex-start', minHeight: 44, color: 'var(--colors-fg-brand)', fontWeight: 600, textDecoration: 'none' }}
+              >
+                차트 보기 <Icon name="chevronRight" size="sm" />
+              </a>
+            </div>
           </li>
         ))}
       </ol>
+      <div className="hl-dots">
+        {highlights.map((h, i) => (
+          <button
+            key={h.title}
+            type="button"
+            aria-label={`${i + 1}번째 발견 보기`}
+            aria-current={i === current ? 'true' : undefined}
+            onClick={() => go(i)}
+            style={{ width: 24, height: 24, padding: 0, border: 0, background: 'transparent', cursor: 'pointer', display: 'grid', placeItems: 'center' }}
+          >
+            <span style={{ width: i === current ? 20 : 8, height: 8, borderRadius: 4, background: i === current ? 'var(--colors-fg-brand)' : 'var(--colors-bg-neutral-active)', transition: 'width 0.2s' }} />
+          </button>
+        ))}
+      </div>
     </section>
   )
 }
