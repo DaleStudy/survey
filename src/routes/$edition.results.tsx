@@ -7,6 +7,7 @@ import { ogImage } from '@/lib/og'
 import { koDate } from '@/lib/date'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
+import { HighlightChart } from '@/components/HighlightChart'
 import { MyPosition } from '@/components/MyPosition'
 import { ComparisonResult, QuestionResult } from '@/components/ResultCards'
 import { UpcomingResults } from '@/components/UpcomingResults'
@@ -231,7 +232,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
             </div>
             <img src={RESULTS_IMAGE} alt="" width={1200} height={630} style={{ ...heroImage, flex: '1 1 360px', minWidth: 0, maxWidth: 520 }} />
           </div>
-          {highlights.length > 0 && <Highlights highlights={highlights} edition={result.edition} />}
+          {highlights.length > 0 && <Highlights highlights={highlights} result={result} />}
         </section>
 
         <div style={{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--colors-app-bg)', borderTop: rule, borderBottom: rule }}>
@@ -367,7 +368,7 @@ function SectionTitle({ id, icon, children }: { id: string; icon: React.Componen
   )
 }
 
-// 발견마다 근거 차트의 공유 이미지(public/og/<회차>/results/<차트>.jpg)를 싣고 그 차트로 내려가는 링크를 단다.
+// 발견마다 근거 차트의 줄 몇 개를 작게 그리고(HighlightChart) 그 차트로 내려가는 링크를 단다.
 // 카드 id 가 공유 차트 id 와 같다. 넓은 화면은 두 줄로 펼치고, 좁은 화면은 옆으로 넘기는 카드로 바꾼다(HIGHLIGHTS_CSS).
 // 저절로 넘어가지는 않는다. 첫 장 말고는 잘 안 보이고, 화면 낭독기로 읽기도 어렵다.
 const HIGHLIGHTS_CSS = `
@@ -380,7 +381,7 @@ const HIGHLIGHTS_CSS = `
 }
 `
 
-function Highlights({ highlights, edition }: { highlights: Highlight[]; edition: string }) {
+function Highlights({ highlights, result }: { highlights: Highlight[]; result: ResultSet }) {
   const list = useRef<HTMLOListElement>(null)
   const [current, setCurrent] = useState(0)
   // 좁은 화면에서 지금 보이는 카드. 아래 점이 따라간다.
@@ -408,30 +409,22 @@ function Highlights({ highlights, edition }: { highlights: Highlight[]; edition:
       </Heading>
       <ol ref={list} className="hl-list">
         {highlights.map((h, i) => (
-          <li key={h.title} data-index={i} style={{ display: 'flex', flexDirection: 'column', borderRadius: 'var(--radii-lg)', border: rule, overflow: 'hidden', background: 'var(--colors-app-bg)' }}>
-            {/* 카드 글이 같은 내용을 말하므로 그림은 읽지 않게 둔다. 공유 이미지가 없는 회차(예시)는 그림 없이 보인다. */}
-            <img
-              src={`/og/${edition}/results/${h.chart}.jpg`}
-              alt=""
-              width={1200}
-              height={630}
-              loading="lazy"
-              onError={(e) => (e.currentTarget.style.display = 'none')}
-              style={{ display: 'block', width: '100%', height: 'auto', borderBottom: rule }}
-            />
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)', padding: '20px 24px 12px' }}>
+          <li key={h.title} data-index={i} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)', padding: '24px 24px 8px', borderRadius: 'var(--radii-lg)', border: rule, background: 'var(--colors-app-bg)' }}>
+            {/* 발견을 먼저 읽고 근거 막대를 본다 */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
               <Heading level={3} size={5} wordBreak="cjk" style={{ fontSize: '1.125rem', lineHeight: 1.5 }}>
                 <span style={{ color: 'var(--colors-fg-brand)', marginRight: 8 }}>{String(i + 1).padStart(2, '0')}</span>
                 {h.title}
               </Heading>
-              <Text style={{ flex: 1, lineHeight: 1.75 }}>{h.text}</Text>
-              <a
-                href={`#${h.chart}`}
-                style={{ display: 'inline-flex', gap: 'var(--spacing-4)', alignItems: 'center', alignSelf: 'flex-start', minHeight: 44, color: 'var(--colors-fg-brand)', fontWeight: 600, textDecoration: 'none' }}
-              >
-                차트 보기 <Icon name="chevronRight" size="sm" />
-              </a>
+              <Text style={{ lineHeight: 1.75 }}>{h.text}</Text>
             </div>
+            <HighlightChart result={result} chart={h.chart} />
+            <a
+              href={`#${h.chart}`}
+              style={{ display: 'inline-flex', gap: 'var(--spacing-4)', alignItems: 'center', alignSelf: 'flex-start', marginTop: 'auto', minHeight: 44, color: 'var(--colors-fg-brand)', fontWeight: 600, textDecoration: 'none' }}
+            >
+              차트 보기 <Icon name="chevronRight" size="sm" />
+            </a>
           </li>
         ))}
       </ol>
