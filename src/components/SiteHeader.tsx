@@ -29,11 +29,10 @@ export function SiteHeader() {
       >
         <Link to="/" style={{ display: 'flex', gap: 'var(--spacing-12)', alignItems: 'center', color: 'inherit', textDecoration: 'none' }}>
           <Logo />
-          {/* 좁은 화면에서는 로고 마크가 달레 스터디를 대신한다 */}
-          {/* 참여 버튼이 있으면 소셜 아이콘도 숨긴다. 같은 링크가 하단(SiteFooter)에 있다 */}
-          <style>{'@media (max-width: 480px) { .site-name-brand { display: none } .site-social:has(~ .site-join) { display: none !important } }'}</style>
+          {/* 좁은 화면에서는 사이트 이름이 들어갈 자리를 두려고 소셜 아이콘을 숨긴다. 같은 링크가 하단(SiteFooter)에 있다 */}
+          <style>{'@media (max-width: 480px) { .site-social { display: none !important } }'}</style>
           <Text size="lg" weight="bold">
-            <span className="site-name-brand">달레 스터디 </span>개발자 설문조사
+            한국 개발자 설문조사
           </Text>
         </Link>
         <nav aria-label="주요 메뉴" style={{ display: 'flex', gap: 'var(--spacing-16)', alignItems: 'center' }}>
@@ -72,7 +71,6 @@ export function SiteHeader() {
             <Link
               to="/$edition"
               params={{ edition: open.id }}
-              className="site-join"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
