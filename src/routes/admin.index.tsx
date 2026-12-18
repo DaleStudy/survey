@@ -1,90 +1,127 @@
-import { Link, createFileRoute, getRouteApi } from '@tanstack/react-router'
+import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 import { Heading, Text } from 'daleui'
-import type { QuestionStat } from '@/results/aggregate'
-import { displayOptions } from '@/results/order'
+import { AdminDaily } from '@/components/Admin'
+import { findEdition, isClosed } from '@/editions'
+import { koDate } from '@/lib/date'
+import { publishedResult } from '@/results'
 
 const admin = getRouteApi('/admin')
 
-// 문항마다 선택지별 건수와 비율. 응답이 수백 건이 되어도 한 화면에서 전체 그림을 본다. 데이터는 부모(/admin)가 받는다.
+// 회차가 어떻게 흘러가는지 한눈에: 숫자 카드, 날짜별 응답, 많이 건너뛴 문항. 데이터는 부모(/admin)가 받는다.
 export const Route = createFileRoute('/admin/')({
-  component: Overview,
+  component: Status,
 })
 
-function Overview() {
-  const { edition, summary } = admin.useLoaderData()
-  if (summary.total === 0) return <Text muted>아직 응답이 없어요.</Text>
-  const sections = [...new Map(summary.stats.map((q) => [q.sectionId, q.section]))]
+const DAY = 86_400_000
+// 한국 날짜(YYYY-MM-DD) 또는 ISO 시각
+const time = (iso: string) => new Date(iso.length === 10 ? `${iso}T00:00:00+09:00` : iso).getTime()
+// 건너뛴 문항 표에 올리는 개수
+const SKIPPED_ROWS = 5
+
+function Status() {
+  const { edition: editionId, summary } = admin.useLoaderData()
+  const edition = findEdition(editionId)
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
+  const todayCount = summary.daily.find((d) => d.date === today)?.count ?? 0
+  const closed = edition ? isClosed(edition) : false
+
+  // 응답 기간 중 지난 날수. 시작일이 없으면 첫 응답일부터 센다.
+  const start = edition?.opensAt ?? summary.daily[0]?.date
+  const end = closed && edition?.closesAt ? time(edition.closesAt) : Date.now()
+  const elapsed = start ? Math.max(1, Math.ceil((end - time(start)) / DAY)) : 0
+  const firstDays = start ? summary.daily.filter((d) => time(d.date) < time(start) + 3 * DAY).reduce((n, d) => n + d.count, 0) : 0
+
+  const skipped = summary.stats
+    .filter((q) => q.type !== 'long' && q.shown > 0 && q.answered < q.shown)
+    .map((q) => ({ ...q, rate: q.answered / q.shown }))
+    .sort((a, b) => a.rate - b.rate)
+    .slice(0, SKIPPED_ROWS)
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-32)' }}>
-      {sections.map(([id, title]) => (
-        <section key={id} aria-labelledby={`section-${id}`} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)' }}>
-          <Heading level={2} size={5} id={`section-${id}`} style={{ fontSize: '0.9375rem' }}>
-            {title}{' '}
-            <span style={{ fontWeight: 500, color: 'var(--colors-fg-neutral-placeholder)' }}>· {summary.stats.filter((q) => q.sectionId === id).length}문항</span>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
+      <section aria-label="요약" className="admin-stats">
+        <Stat label="총 응답" value={summary.total.toLocaleString()} unit="건" note={closed ? undefined : `오늘 ${todayCount.toLocaleString()}건`} />
+        <Stat
+          label="첫 3일에 모인 응답"
+          value={firstDays.toLocaleString()}
+          unit={summary.total ? `건 · ${Math.round((firstDays / summary.total) * 100)}%` : '건'}
+        />
+        <Stat label="하루 평균" value={elapsed ? (summary.total / elapsed).toFixed(1) : '0'} unit="건" note={elapsed ? `${elapsed}일 동안` : undefined} />
+        <Schedule editionId={editionId} />
+      </section>
+
+      <AdminDaily daily={summary.daily} closesAt={edition?.closesAt} />
+
+      <section aria-labelledby="skipped-title" className="admin-panel" style={{ padding: 'var(--spacing-20) var(--spacing-24)', gap: 'var(--spacing-12)' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-4)' }}>
+          <Heading level={2} size={5} id="skipped-title">
+            많이 건너뛴 문항
           </Heading>
-          {/* min(100%, …) 가 없으면 360px 휴대폰에서 카드가 화면 밖으로 넘친다 */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: 'var(--spacing-12)' }}>
-            {summary.stats
-              .filter((q) => q.sectionId === id)
-              .map((q) => (
-                <Distribution key={q.id} q={q} edition={edition} />
+          <Text size="sm" muted>
+            문항을 본 사람 가운데 답한 비율이에요. 다음 회차 문항을 고칠 때 참고하세요.
+          </Text>
+        </div>
+        {skipped.length === 0 ? (
+          <Text muted>건너뛴 문항이 없어요.</Text>
+        ) : (
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>문항</th>
+                <th style={{ width: '8em' }}>주제</th>
+                <th style={{ width: '6em', textAlign: 'right' }}>본 사람</th>
+                <th style={{ width: '6em', textAlign: 'right' }}>답한 비율</th>
+              </tr>
+            </thead>
+            <tbody>
+              {skipped.map((q) => (
+                <tr key={q.id}>
+                  <td data-label="문항" style={{ color: 'var(--colors-fg-neutral-active)' }}>
+                    {q.label}
+                  </td>
+                  <td data-label="주제">{q.section}</td>
+                  <td data-label="본 사람" style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                    {q.shown.toLocaleString()}명
+                  </td>
+                  <td data-label="답한 비율" style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}>
+                    {Math.round(q.rate * 100)}%
+                  </td>
+                </tr>
               ))}
-          </div>
-        </section>
-      ))}
+            </tbody>
+          </table>
+        )}
+      </section>
     </div>
   )
 }
 
-function Distribution({ q, edition }: { q: QuestionStat; edition: string }) {
-  const options = displayOptions(q)
-  const max = Math.max(1, ...options.map((o) => o.count))
-  const scaleLabel = (code: string) => (code === '1' ? `1 ${q.scale?.min ?? ''}` : code === '5' ? `5 ${q.scale?.max ?? ''}` : code)
-  return (
-    <article className="admin-panel" style={{ padding: '18px var(--spacing-20)', gap: 'var(--spacing-12)' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-2)' }}>
-        <h3 style={{ margin: 0, fontSize: '0.875rem', fontWeight: 600, lineHeight: 1.5 }}>{q.label}</h3>
-        <Text size="xs" muted>
-          {q.answered.toLocaleString()}명 답함
-          {q.shown > q.answered && ` · ${(q.shown - q.answered).toLocaleString()}명 건너뜀`}
-          {q.type === 'multi' && ' · 복수 선택'}
-          {q.mean !== undefined && ` · 평균 ${q.mean.toFixed(1)}`}
-        </Text>
-      </div>
-      {q.type === 'long' ? (
-        <Text size="sm" muted>
-          서술형 답은{' '}
-          <Link to="/admin/raw" search={{ edition }} style={{ color: 'var(--colors-fg-brand)', textDecoration: 'underline' }}>
-            원본 응답
-          </Link>{' '}
-          탭에서 읽을 수 있어요.
-        </Text>
-      ) : (
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-4)' }}>
-          {options.map((o) => {
-            const label = q.type === 'scale' ? scaleLabel(o.code) : o.label
-            return (
-              <li key={o.code} style={barRow}>
-                <span style={{ overflowWrap: 'anywhere', color: o.count ? undefined : 'var(--colors-fg-neutral-placeholder)' }}>{label}</span>
-                <span aria-hidden="true" style={{ height: 8, borderRadius: 'var(--radii-full)', background: 'var(--colors-bg-neutral-hover)', overflow: 'hidden' }}>
-                  <span style={{ display: 'block', height: '100%', width: `${(o.count / max) * 100}%`, background: 'var(--colors-bg-solid-brand)' }} />
-                </span>
-                <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: 600, color: 'var(--colors-fg-neutral-active)' }}>{o.count.toLocaleString()}</span>
-                <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: 'var(--colors-fg-neutral-placeholder)' }}>{Math.round(o.share * 100)}%</span>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-    </article>
-  )
+// 넷째 카드: 응답을 받는 동안은 마감까지, 마감 뒤에는 결과 공개까지 남은 날
+function Schedule({ editionId }: { editionId: string }) {
+  const edition = findEdition(editionId)
+  if (!edition) return null
+  const left = (iso: string) => Math.max(0, Math.ceil((time(iso) - Date.now()) / DAY))
+  if (!isClosed(edition) && edition.closesAt) return <Stat label="마감까지" value={String(left(edition.closesAt))} unit="일" note={`${koDate(edition.closesAt)} 마감`} />
+  if (!edition.resultsAt) return null
+  if (publishedResult(edition.id)) return <Stat label="결과 공개" value="공개함" note={koDate(edition.resultsAt)} />
+  return <Stat label="결과 공개까지" value={String(left(edition.resultsAt))} unit="일" note={`${koDate(edition.resultsAt)} 0시 자동 공개`} brand />
 }
 
-const barRow: React.CSSProperties = {
-  display: 'grid',
-  gridTemplateColumns: 'minmax(0, 12em) minmax(48px, 1fr) 3.5em 3em',
-  gap: 'var(--spacing-8)',
-  alignItems: 'center',
-  fontSize: '0.8125rem',
-  lineHeight: 1.5,
+function Stat({ label, value, unit, brand, note }: { label: string; value: string; unit?: string; brand?: boolean; note?: string }) {
+  return (
+    <div className="admin-panel admin-stat" style={brand ? { background: 'var(--colors-bg-solid-brand)', color: 'var(--colors-fg-solid-brand)' } : undefined}>
+      <span className="admin-stat-label" style={brand ? { color: 'inherit' } : undefined}>
+        {label}
+      </span>
+      <span className="admin-stat-value" style={brand ? { color: 'inherit' } : undefined}>
+        {value}
+        {unit && <span style={{ fontSize: '1rem', fontWeight: 600 }}> {unit}</span>}
+      </span>
+      {note && (
+        <span className="admin-stat-label" style={brand ? { color: 'inherit' } : undefined}>
+          {note}
+        </span>
+      )}
+    </div>
+  )
 }

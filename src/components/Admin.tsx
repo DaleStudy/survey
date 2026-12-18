@@ -13,7 +13,7 @@ import type { AdminSummary } from '@/server/admin'
 // 탭의 활성 표시를 인라인으로 덧씌우면 React 가 지울 때 축약 속성의 색까지 지워 비활성 탭에 밑줄이 남는다.
 export const ADMIN_CSS = `
 .admin-panel { display: flex; flex-direction: column; border-radius: 12px; background: var(--colors-app-bg); }
-.admin-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacing-12); }
+.admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--spacing-12); }
 .admin-stat { padding: 18px var(--spacing-20); gap: var(--spacing-8); }
 .admin-stat-label { font-size: 0.8125rem; font-weight: 600; color: var(--colors-fg-neutral-placeholder); }
 .admin-stat-value { font-size: 2rem; font-weight: 800; line-height: 1.1; color: var(--colors-fg-neutral-active); font-variant-numeric: tabular-nums; }
