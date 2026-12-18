@@ -1,6 +1,7 @@
 import { Text } from 'daleui'
 import { BRAND, BRAND_SOFT, CATEGORICAL, RESIDUAL_FILL } from '@/lib/chartColors'
 import type { ResultSet } from '@/results/aggregate'
+import type { Highlight } from '@/results/highlights'
 import { groupedLines } from '@/results/comparisons'
 import { displayOptions, isResidual } from '@/results/order'
 import { sharedCharts } from '@/results/share'
@@ -25,7 +26,8 @@ function rowsFor(result: ResultSet, chartId: string): { caption: string; legend:
     const keep = new Set([...options].sort((a, b) => b.share - a.share).slice(0, ROWS).map((o) => o.code))
     const top = Math.max(...options.filter((o) => !isResidual(o.code)).map((o) => o.share))
     return {
-      caption: chart.title,
+      // 앞 막대와 답한 사람이 다를 수 있어서 몇 명 가운데 비율인지 함께 적는다
+      caption: `${chart.title} · ${chart.q.answered.toLocaleString()}명`,
       legend: [],
       rows: options
         .filter((o) => keep.has(o.code))
@@ -57,12 +59,46 @@ function rowsFor(result: ResultSet, chartId: string): { caption: string; legend:
   }
 }
 
+const figureStyle = { margin: 0, display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 16, borderTop: '1px solid var(--colors-bg-neutral-hover)' } as const
+const rowStyle = { display: 'grid', gridTemplateColumns: 'minmax(0, 38%) 1fr', gap: 10, alignItems: 'center' } as const
+const labelStyle = { fontSize: 13, color: 'var(--colors-fg-neutral)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'right' } as const
+const valueStyle = { fontSize: 12, fontVariantNumeric: 'tabular-nums', color: 'var(--colors-fg-neutral-placeholder)' } as const
+
+// 본문의 첫 숫자. 전체 가운데 한 선택지의 몫이라 100% 바탕 위에 채운 막대 하나로 그린다.
+// 아래 근거 차트의 막대는 가장 큰 값에 맞춰 늘어나므로, 바탕을 깔아 두 막대의 길이를 같은 잣대로 읽지 않게 한다.
+export function HighlightLead({ result, lead }: { result: ResultSet; lead: NonNullable<Highlight['lead']> }) {
+  const chart = sharedCharts(result).find((c) => c.id === lead.chart)
+  if (chart?.kind !== 'question') return null
+  const option = chart.q.options.find((o) => o.code === lead.option)
+  if (!option) return null
+  return (
+    <figure style={figureStyle}>
+      <figcaption>
+        <Text size="sm" muted>
+          {chart.title} · {chart.q.answered.toLocaleString()}명
+        </Text>
+      </figcaption>
+      <div style={rowStyle}>
+        <span style={labelStyle} title={option.label}>
+          {option.label}
+        </span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ width: '78%', height: 12, borderRadius: 3, background: 'var(--colors-bg-neutral-hover)', overflow: 'hidden' }}>
+            <span style={{ display: 'block', width: `${option.share * 100}%`, height: '100%', background: BRAND }} />
+          </span>
+          <span style={valueStyle}>{percent(option.share)}</span>
+        </span>
+      </div>
+    </figure>
+  )
+}
+
 export function HighlightChart({ result, chart }: { result: ResultSet; chart: string }) {
   const data = rowsFor(result, chart)
   if (!data) return null
   const max = Math.max(0.01, ...data.rows.flatMap((r) => r.bars.map((b) => b.share)))
   return (
-    <figure style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 16, borderTop: '1px solid var(--colors-bg-neutral-hover)' }}>
+    <figure style={figureStyle}>
       <figcaption style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', alignItems: 'center' }}>
         <Text size="sm" muted style={{ flex: '1 1 100%' }}>
           {data.caption}
@@ -76,15 +112,15 @@ export function HighlightChart({ result, chart }: { result: ResultSet; chart: st
       </figcaption>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {data.rows.map((r) => (
-          <li key={`${r.label}:${r.bars[0].color}`} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 38%) 1fr', gap: 10, alignItems: 'center' }}>
-            <span style={{ fontSize: 13, color: 'var(--colors-fg-neutral)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'right' }} title={r.label}>
+          <li key={`${r.label}:${r.bars[0].color}`} style={rowStyle}>
+            <span style={labelStyle} title={r.label}>
               {r.label}
             </span>
             <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               {r.bars.map((b, i) => (
                 <span key={i} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <span style={{ width: `${(b.share / max) * 78}%`, minWidth: 2, height: r.bars.length > 1 ? 7 : 12, borderRadius: 3, background: b.color }} />
-                  <span style={{ fontSize: 12, fontVariantNumeric: 'tabular-nums', color: 'var(--colors-fg-neutral-placeholder)' }}>{percent(b.share)}</span>
+                  <span style={valueStyle}>{percent(b.share)}</span>
                 </span>
               ))}
             </span>

@@ -4,6 +4,9 @@ export interface Highlight {
   text: string
   // 근거 차트. 공유 차트 id(src/results/share.ts)와 같다. 숨긴 문항은 차트가 없어서 쓸 수 없다(highlights.test.ts).
   chart: string
+  // 본문이 근거 차트와 답한 사람이 다른 숫자로 시작할 때, 그 숫자를 근거 차트 위에 막대 하나로 먼저 보여 준다.
+  // 문항 차트 id 와 그 문항의 선택지 코드. 없는 차트나 선택지는 쓸 수 없다(highlights.test.ts).
+  lead?: { chart: string; option: string }
 }
 
 // 회차 ID → 핵심 인사이트
@@ -14,6 +17,8 @@ export const HIGHLIGHTS: Record<string, Highlight[]> = {
       title: 'AI가 코드 대부분을 써요',
       text: 'AI 코딩 도구를 매일 쓴다는 답이 90%였어요. AI 도구를 쓰는 사람 중 54%는 지난 한 달 동안 낸 코드의 90% 이상을 AI가 썼다고 답했어요.',
       chart: 'ai_code_share',
+      // 90%는 응답자 전체, 54%는 AI 도구를 쓰는 사람 기준이라 두 숫자를 따로 보여 준다
+      lead: { chart: 'ai_frequency', option: 'daily' },
     },
     {
       title: '빨라졌지만 검토할 코드도 늘었어요',
