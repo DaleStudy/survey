@@ -18,7 +18,7 @@ import { heroFrame, heroImage } from '@/lib/brand'
 import { KOREA } from '@/lib/stackOverflow'
 import { OTHER, isEmpty, otherKey, toggleOption, visibleQuestions } from '@/questions/logic'
 import { clearProgress, loadProgress, saveProgress } from '@/questions/progress'
-import { type Answers, questionsFor } from '@/questions/survey'
+import { type Answers, type Question, questionsFor } from '@/questions/survey'
 import { submitResponse } from '@/server/functions/responses'
 
 export const Route = createFileRoute('/$edition/survey')({
@@ -134,6 +134,21 @@ const SURVEY_CSS = `
   .q-skip { grid-column: 1 / -1; order: -1; }
   .q-next { margin-left: 0; min-width: 0; }
   .q-step-label, .q-saved { display: none !important; }
+}
+
+/* 넓은 화면은 왼쪽에 주제와 지금 주제의 문항을 두고, 위쪽 진행 막대는 숨긴다. 좁은 화면은 위쪽 막대만 쓴다. */
+.q-layout { flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; display: flex; }
+.q-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.q-side { display: none; }
+.q-side-q { display: flex; align-items: center; gap: var(--spacing-8); width: 100%; min-height: 36px; padding: 6px 10px; box-sizing: border-box; border: 0; border-radius: var(--radii-sm); background: none; color: inherit; font: inherit; font-size: 0.875rem; line-height: 1.45; text-align: left; }
+.q-side-q > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: 1; }
+button.q-side-q { cursor: pointer; }
+button.q-side-q:hover { background: var(--colors-bg-neutral-hover); }
+.q-side-q:focus-visible { outline: 2px solid var(--colors-border-brand-focus); outline-offset: 1px; }
+.q-side-q[aria-current='step'] { background: var(--colors-bg-brand-hover); color: var(--colors-fg-brand); font-weight: 700; }
+@media (min-width: 1024px) {
+  .q-side { position: sticky; top: 53px; align-self: flex-start; flex: 0 0 280px; max-height: calc(100vh - 53px); overflow-y: auto; box-sizing: border-box; padding: 32px 24px; display: flex; flex-direction: column; gap: var(--spacing-16); border-right: 1px solid var(--colors-bg-neutral-hover); }
+  .q-progress { display: none !important; }
 }
 `
 
@@ -484,6 +499,7 @@ function Survey() {
           </Text>
         </div>
         <div
+          className="q-progress"
           role="progressbar"
           aria-label="설문 진행률"
           aria-valuenow={pos + 1}
@@ -516,6 +532,22 @@ function Survey() {
         </div>
       </header>
 
+      <div className="q-layout">
+      <SurveySide
+        sections={sections}
+        questions={visible.filter((q) => q.sectionId === current.sectionId)}
+        pos={pos}
+        total={visible.length}
+        isDone={(q) => visible.indexOf(q) < pos}
+        isAnswered={(q) => !isEmpty(answers[q.id])}
+        current={current.id}
+        onJump={(id) => {
+          clearTimeout(timer.current)
+          setError('')
+          setQid(id)
+        }}
+      />
+      <div className="q-col">
       <main style={{ flex: 1, padding: '56px 24px 48px' }}>
         <div style={{ maxWidth: 680, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)' }}>
           <Text size="sm" weight="bold" tone="brand">
@@ -588,6 +620,99 @@ function Survey() {
           </div>
         </div>
       </footer>
+      </div>
+      </div>
     </div>
+  )
+}
+
+// 화면에는 보이지 않고 화면 낭독기만 읽는 글
+const visuallyHidden: React.CSSProperties = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' }
+
+// 넓은 화면의 왼쪽 목록. 주제마다 진행 상태를 보이고, 지금 주제는 펼쳐서 문항을 보여 준다.
+// 지나온 문항은 눌러서 다시 고칠 수 있다. 앞으로 올 문항은 답에 따라 바뀔 수 있어서 누를 수 없다.
+function SurveySide({ sections, questions, pos, total, isDone, isAnswered, current, onJump }: {
+  sections: { id: string; title: string; done: number; now: boolean }[]
+  questions: Question[]
+  pos: number
+  total: number
+  isDone: (q: Question) => boolean
+  isAnswered: (q: Question) => boolean
+  current: string
+  onJump: (id: string) => void
+}) {
+  return (
+    <nav aria-label="문항 목록" className="q-side">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+          <b style={{ color: 'var(--colors-fg-neutral-active)', fontVariantNumeric: 'tabular-nums' }}>
+            {pos + 1} / {total}
+          </b>
+          <span>남은 문항 {total - pos - 1}개</span>
+        </div>
+        <div aria-hidden="true" style={{ height: 8, borderRadius: 'var(--radii-full)', background: 'var(--colors-bg-brand-active)', overflow: 'hidden' }}>
+          <div style={{ height: '100%', width: `${((pos + 1) / total) * 100}%`, background: 'var(--colors-bg-solid-brand)', transition: 'width 300ms ease' }} />
+        </div>
+      </div>
+      <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        {sections.map((s) => {
+          const complete = s.done >= 1 && !s.now
+          return (
+            <li key={s.id} style={{ display: 'flex', flexDirection: 'column' }}>
+              <span
+                aria-current={s.now ? 'true' : undefined}
+                style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-12)', minHeight: 40, padding: '0 10px', fontSize: '0.9375rem', fontWeight: s.now ? 700 : 500, color: s.now ? 'var(--colors-fg-brand)' : undefined }}
+              >
+                <span
+                  aria-hidden="true"
+                  style={{
+                    display: 'inline-flex',
+                    flex: 'none',
+                    width: 20,
+                    height: 20,
+                    boxSizing: 'border-box',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: 'var(--radii-full)',
+                    border: complete ? 0 : s.now ? '6px solid var(--colors-bg-solid-brand)' : '2px solid var(--colors-bg-neutral-active)',
+                    background: complete ? 'var(--colors-bg-solid-brand)' : undefined,
+                    color: 'var(--colors-fg-solid-brand)',
+                  }}
+                >
+                  {complete && <Icon name="check" size="xs" />}
+                </span>
+                {s.title}
+                {complete && <span style={visuallyHidden}> (마침)</span>}
+              </span>
+              {s.now && (
+                <ol style={{ listStyle: 'none', margin: '2px 0 8px 19px', padding: '0 0 0 12px', borderLeft: '2px solid var(--colors-bg-neutral-hover)', display: 'flex', flexDirection: 'column' }}>
+                  {questions.map((q) => (
+                    <li key={q.id}>
+                      {q.id === current ? (
+                        <span className="q-side-q" aria-current="step">
+                          <span>{q.label}</span>
+                        </span>
+                      ) : isDone(q) ? (
+                        <button type="button" className="q-side-q" onClick={() => onJump(q.id)}>
+                          <span>{q.label}</span>
+                          {isAnswered(q) ? <Icon name="check" size="xs" tone="brand" /> : <Text as="span" size="xs" muted>건너뜀</Text>}
+                        </button>
+                      ) : (
+                        <span className="q-side-q" style={{ color: 'var(--colors-fg-neutral-placeholder)' }}>
+                          <span>{q.label}</span>
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+      <Text size="xs" muted style={{ lineHeight: 1.6 }}>
+        지나온 문항은 눌러서 다시 고칠 수 있어요.
+      </Text>
+    </nav>
   )
 }
