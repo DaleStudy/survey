@@ -64,7 +64,7 @@ function Status() {
         {skipped.length === 0 ? (
           <Text muted>건너뛴 문항이 없어요.</Text>
         ) : (
-          <table className="admin-table">
+          <table className="admin-table" aria-labelledby="skipped-title">
             <thead>
               <tr>
                 <th>문항</th>

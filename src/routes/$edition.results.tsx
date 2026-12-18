@@ -154,9 +154,11 @@ const RESULTS_CSS = `
 .r-toc a { display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 12px; border-radius: var(--radii-md); color: inherit; text-decoration: none; }
 .r-toc a:hover { background: var(--colors-bg-neutral-hover); }
 .r-toc a[aria-current='true'] { background: var(--colors-bg-brand-hover); color: var(--colors-fg-brand); font-weight: 700; }
-.r-toc-no { margin-right: 8px; font-size: 13px; font-weight: 700; color: var(--colors-fg-brand); font-variant-numeric: tabular-nums; }
-.r-toc-count { font-size: 13px; font-weight: 500; color: var(--colors-fg-neutral-placeholder); }
+.r-toc-no { margin-right: 8px; font-size: 0.8125rem; font-weight: 700; color: var(--colors-fg-brand); font-variant-numeric: tabular-nums; }
+.r-toc-count { font-size: 0.8125rem; font-weight: 500; color: var(--colors-fg-neutral-placeholder); }
 .r-toc-rule { margin: 8px 12px; border-top: 1px solid var(--colors-bg-neutral-hover); }
+/* 목차 링크로 옮겨 간 섹션은 키보드 초점을 받지만(tabIndex -1), 마우스로 누른 경우에는 테두리를 그리지 않는다 */
+.r-anchor:focus:not(:focus-visible) { outline: none; }
 @media (max-width: 860px) { .r-toc { display: none; } }
 @property --fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
@@ -230,7 +232,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
             <div style={{ flex: '1 1 420px', display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)', alignItems: 'flex-start' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)' }}>
                 <p style={eyebrow}>{title} 결과</p>
-                <Heading level={1} wordBreak="cjk" style={{ fontSize: 'clamp(2rem, 2.5vw + 1.25rem, 3rem)', lineHeight: 1.2, fontWeight: 800, letterSpacing: '-0.03em' }}>
+                <Heading level={1} wordBreak="cjk" style={{ fontSize: 'clamp(2rem, 2.5vw + 1.25rem, 3rem)', lineHeight: 1.2, fontWeight: 800, letterSpacing: '-0.03em', textWrap: 'balance' }}>
                   한국 개발자 {result.total.toLocaleString()}명이 답한 {result.edition.slice(0, 4)}년
                 </Heading>
                 <Text size="lg" style={{ maxWidth: 520, lineHeight: 1.7 }}>
@@ -311,7 +313,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
           <div style={{ flex: '999 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 56 }}>
             {highlights.length > 0 && <Highlights highlights={highlights} result={result} />}
             {canCompare && (
-              <section id="me" aria-labelledby="me-title" style={{ scrollMarginTop: 120, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
+              <section id="me" aria-labelledby="me-title" tabIndex={-1} className="r-anchor" style={{ scrollMarginTop: 120, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
                 <SectionTitle id="me-title" icon="user">
                   나와 비교하기
                 </SectionTitle>
@@ -327,7 +329,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
               </div>
             )}
             {sections.map(([sectionId, section]) => (
-              <section key={sectionId} id={sectionId} aria-labelledby={`${sectionId}-title`} style={{ scrollMarginTop: 120, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
+              <section key={sectionId} id={sectionId} aria-labelledby={`${sectionId}-title`} tabIndex={-1} className="r-anchor" style={{ scrollMarginTop: 120, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
                 <SectionTitle id={`${sectionId}-title`} icon={sectionIcon(sectionId)}>
                   {section}
                 </SectionTitle>
@@ -340,7 +342,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
             ))}
 
             {comparisons.length > 0 && (
-              <section id="compare" aria-labelledby="compare-title" style={{ scrollMarginTop: 120, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
+              <section id="compare" aria-labelledby="compare-title" tabIndex={-1} className="r-anchor" style={{ scrollMarginTop: 120, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
                 <SectionTitle id="compare-title" icon="chartBar">
                   문항 비교
                 </SectionTitle>
@@ -354,6 +356,8 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
             <section
               id="method"
               aria-labelledby="method-title"
+              tabIndex={-1}
+              className="r-anchor"
               style={{
                 scrollMarginTop: 120,
                 display: 'flex',
@@ -502,7 +506,7 @@ function Highlights({ highlights, result }: { highlights: Highlight[]; result: R
     if (li && list.current) list.current.scrollTo({ left: li.offsetLeft - list.current.offsetLeft - 24, behavior })
   }
   return (
-    <section id="highlights" aria-labelledby="highlights-title" style={{ scrollMarginTop: 120, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
+    <section id="highlights" aria-labelledby="highlights-title" tabIndex={-1} className="r-anchor" style={{ scrollMarginTop: 120, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
       <style>{HIGHLIGHTS_CSS}</style>
       <SectionTitle id="highlights-title" icon="sparkles">
         핵심 인사이트

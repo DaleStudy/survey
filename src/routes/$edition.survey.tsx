@@ -146,6 +146,10 @@ button.q-side-q { cursor: pointer; }
 button.q-side-q:hover { background: var(--colors-bg-neutral-hover); }
 .q-side-q:focus-visible { outline: 2px solid var(--colors-border-brand-focus); outline-offset: 1px; }
 .q-side-q[aria-current='step'] { background: var(--colors-bg-brand-hover); color: var(--colors-fg-brand); font-weight: 700; }
+.q-side-progress { appearance: none; border: 0 solid; overflow: clip; width: 100%; height: 8px; border-radius: 1e5px; background: var(--colors-bg-brand-active); }
+.q-side-progress::-webkit-progress-bar { background: transparent; }
+.q-side-progress::-webkit-progress-value { background: var(--colors-bg-solid-brand); border-radius: 1e5px; transition: inline-size 0.3s; }
+.q-side-progress::-moz-progress-bar { background: var(--colors-bg-solid-brand); border-radius: 1e5px; }
 @media (min-width: 1024px) {
   .q-side { position: sticky; top: 53px; align-self: flex-start; flex: 0 0 280px; max-height: calc(100vh - 53px); overflow-y: auto; box-sizing: border-box; padding: 32px 24px; display: flex; flex-direction: column; gap: var(--spacing-16); border-right: 1px solid var(--colors-bg-neutral-hover); }
   .q-progress { display: none !important; }
@@ -650,9 +654,7 @@ function SurveySide({ sections, questions, pos, total, isDone, isAnswered, curre
           </b>
           <span>남은 문항 {total - pos - 1}개</span>
         </div>
-        <div aria-hidden="true" style={{ height: 8, borderRadius: 'var(--radii-full)', background: 'var(--colors-bg-brand-active)', overflow: 'hidden' }}>
-          <div style={{ height: '100%', width: `${((pos + 1) / total) * 100}%`, background: 'var(--colors-bg-solid-brand)', transition: 'width 300ms ease' }} />
-        </div>
+        <progress className="q-side-progress" value={pos + 1} max={total} aria-label="설문 진행률" />
       </div>
       <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
         {sections.map((s) => {
