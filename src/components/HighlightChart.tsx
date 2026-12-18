@@ -1,7 +1,7 @@
 import { Text } from 'daleui'
 import { BRAND, BRAND_SOFT, CATEGORICAL, RESIDUAL_FILL } from '@/lib/chartColors'
 import type { ResultSet } from '@/results/aggregate'
-import type { Highlight } from '@/results/highlights'
+import type { HighlightBarRef } from '@/results/highlights'
 import { groupedLines } from '@/results/comparisons'
 import { displayOptions, isResidual } from '@/results/order'
 import { sharedCharts } from '@/results/share'
@@ -64,12 +64,13 @@ const rowStyle = { display: 'grid', gridTemplateColumns: 'minmax(0, 38%) 1fr', g
 const labelStyle = { fontSize: 13, color: 'var(--colors-fg-neutral)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'right' } as const
 const valueStyle = { fontSize: 12, fontVariantNumeric: 'tabular-nums', color: 'var(--colors-fg-neutral-placeholder)' } as const
 
-// 본문의 첫 숫자. 전체 가운데 한 선택지의 몫이라 100% 바탕 위에 채운 막대 하나로 그린다.
-// 아래 근거 차트의 막대는 가장 큰 값에 맞춰 늘어나므로, 바탕을 깔아 두 막대의 길이를 같은 잣대로 읽지 않게 한다.
-export function HighlightLead({ result, lead }: { result: ResultSet; lead: NonNullable<Highlight['lead']> }) {
-  const chart = sharedCharts(result).find((c) => c.id === lead.chart)
+// 본문에서 근거 차트 밖의 숫자(Highlight.lead, follow). 전체 가운데 한 선택지의 몫이라 100% 바탕 위에 채운 막대 하나로 그린다.
+// 근거 차트의 막대는 가장 큰 값에 맞춰 늘어나므로, 바탕을 깔아 두 막대의 길이를 같은 잣대로 읽지 않게 한다.
+// 선택지 이름이 길 수 있어서 근거 차트처럼 왼쪽 칸에 자르지 않고 막대 위에 따로 적는다.
+export function HighlightBar({ result, bar }: { result: ResultSet; bar: HighlightBarRef }) {
+  const chart = sharedCharts(result).find((c) => c.id === bar.chart)
   if (chart?.kind !== 'question') return null
-  const option = chart.q.options.find((o) => o.code === lead.option)
+  const option = chart.q.options.find((o) => o.code === bar.option)
   if (!option) return null
   return (
     <figure style={figureStyle}>
@@ -78,12 +79,10 @@ export function HighlightLead({ result, lead }: { result: ResultSet; lead: NonNu
           {chart.title} · {chart.q.answered.toLocaleString()}명
         </Text>
       </figcaption>
-      <div style={rowStyle}>
-        <span style={labelStyle} title={option.label}>
-          {option.label}
-        </span>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <span style={{ fontSize: 13, color: 'var(--colors-fg-neutral)' }}>{option.label}</span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ width: '78%', height: 12, borderRadius: 3, background: 'var(--colors-bg-neutral-hover)', overflow: 'hidden' }}>
+          <span style={{ flex: 1, height: 12, borderRadius: 3, background: 'var(--colors-bg-neutral-hover)', overflow: 'hidden' }}>
             <span style={{ display: 'block', width: `${option.share * 100}%`, height: '100%', background: BRAND }} />
           </span>
           <span style={valueStyle}>{percent(option.share)}</span>
