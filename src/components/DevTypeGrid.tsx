@@ -32,3 +32,37 @@ export function DevTypeGrid({ current, currentLabel }: { current?: string; curre
     </ul>
   )
 }
+
+// 유형 공유 페이지의 여섯 유형. 작은 그림과 이름, 유형을 정한 두 답을 한 줄씩 보여 준다.
+export function DevTypeList({ current }: { current: string }) {
+  return (
+    <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: 'var(--spacing-16)' }}>
+      {DEV_TYPES.map((t) => {
+        const mine = t.slug === current
+        return (
+          <li
+            key={t.slug}
+            aria-current={mine ? 'true' : undefined}
+            style={{
+              display: 'flex',
+              gap: 14,
+              alignItems: 'center',
+              padding: mine ? 11 : 12,
+              borderRadius: 'var(--radii-lg)',
+              border: mine ? '2px solid var(--colors-border-brand-active)' : '1px solid var(--colors-bg-neutral-hover)',
+              background: mine ? 'var(--colors-bg-brand)' : undefined,
+            }}
+          >
+            <img src={`/types/${t.slug}.jpg`} alt="" width={96} height={64} loading="lazy" style={{ flex: 'none', width: 96, height: 64, objectFit: 'cover', borderRadius: 10 }} />
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+              <Text weight="bold" style={{ color: 'var(--colors-fg-neutral-active)' }}>
+                {t.name}
+              </Text>
+              <Text size="sm">{t.basis}</Text>
+            </span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}

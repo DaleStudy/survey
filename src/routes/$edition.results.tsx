@@ -2,7 +2,7 @@ import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { Heading, Icon, Tag, Text } from 'daleui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { findEdition } from '@/editions'
-import { heroImage } from '@/lib/brand'
+import { ctaLink, eyebrow, heroImage } from '@/lib/brand'
 import { ogImage } from '@/lib/og'
 import { koDate } from '@/lib/date'
 import { SiteFooter } from '@/components/SiteFooter'
@@ -154,6 +154,11 @@ const RESULTS_CSS = `
 .r-toc a { display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 12px; border-radius: var(--radii-md); color: inherit; text-decoration: none; }
 .r-toc a:hover { background: var(--colors-bg-neutral-hover); }
 .r-toc a[aria-current='true'] { background: var(--colors-bg-brand-hover); color: var(--colors-fg-brand); font-weight: 700; }
+.r-toc-no { margin-right: 8px; font-size: 0.8125rem; font-weight: 700; color: var(--colors-fg-brand); font-variant-numeric: tabular-nums; }
+.r-toc-count { font-size: 0.8125rem; font-weight: 500; color: var(--colors-fg-neutral-placeholder); }
+.r-toc-rule { margin: 8px 12px; border-top: 1px solid var(--colors-bg-neutral-hover); }
+/* 목차 링크로 옮겨 간 섹션은 키보드 초점을 받지만(tabIndex -1), 마우스로 누른 경우에는 테두리를 그리지 않는다 */
+.r-anchor:focus:not(:focus-visible) { outline: none; }
 @media (max-width: 860px) { .r-toc { display: none; } }
 @property --fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
@@ -191,9 +196,11 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
     edition?.opensAt && edition.closesAt && edition.recruitedVia
       ? `${koDate(edition.opensAt, true)}부터 ${koDate(edition.closesAt)}까지 ${edition.recruitedVia}에 공유해 모집했어요.`
       : undefined
+  // 머리의 숫자 카드에 적는 조사 기간(11. 16.–12. 13.)
+  const period = edition?.opensAt && edition.closesAt ? `${shortDay(edition.opensAt)}–${shortDay(edition.closesAt)}` : undefined
   // 비교할 수 있는 항목이 없으면(문항을 숨겼거나 답한 사람이 적으면) 나와 비교하기를 두지 않는다
   const canCompare = availableMetrics(result).length > 0
-  const active = useActiveSection([...sections.map(([id]) => id), ...(comparisons.length ? ['compare'] : []), ...(canCompare ? ['me'] : []), 'method'])
+  const active = useActiveSection([...(highlights.length ? ['highlights'] : []), ...(canCompare ? ['me'] : []), ...sections.map(([id]) => id), ...(comparisons.length ? ['compare'] : []), 'method'])
   const count = (id: string) => questions.filter((q) => q.sectionId === id).length
   const wrap: React.CSSProperties = { maxWidth: 1120, margin: '0 auto', padding: '0 24px', boxSizing: 'border-box' }
 
@@ -223,19 +230,40 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
           {/* 넓은 화면은 제목 옆에 그림을 두고, 좁으면 그림이 숫자 아래로 내려간다 */}
           <div style={{ width: '100%', display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-32)', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ flex: '1 1 420px', display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)', alignItems: 'flex-start' }}>
-              <Heading level={1} wordBreak="cjk" style={{ fontSize: 'clamp(2rem, 2.5vw + 1.25rem, 3rem)', fontWeight: 800, letterSpacing: '-0.03em' }}>
-                {title} 결과
-              </Heading>
-              <dl style={{ margin: 'var(--spacing-8) 0 0', display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-12)' }}>
-                <Figure label="응답자" value={`${result.total.toLocaleString()}명`} brand />
-                <Figure label="문항" value={`${questions.length}개`} />
-                <Figure label="주제" value={`${sections.length}가지`} />
-              </dl>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)' }}>
+                <p style={eyebrow}>{title} 결과</p>
+                <Heading level={1} wordBreak="cjk" style={{ fontSize: 'clamp(2rem, 2.5vw + 1.25rem, 3rem)', lineHeight: 1.2, fontWeight: 800, letterSpacing: '-0.03em', textWrap: 'balance' }}>
+                  한국 개발자 {result.total.toLocaleString()}명이 답한 {result.edition.slice(0, 4)}년
+                </Heading>
+                <Text size="lg" style={{ maxWidth: 520, lineHeight: 1.7 }}>
+                  응답을 주제별로 정리하고{highlights.length > 0 && `, 눈에 띄는 결과 ${highlights.length}가지를 먼저 골랐`}어요. 내 답이 응답자 가운데 어디쯤인지도 비교해 볼 수 있어요.
+                </Text>
+              </div>
+              {(highlights.length > 0 || canCompare) && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-12)' }}>
+                  {highlights.length > 0 && (
+                    <a href="#highlights" style={{ ...ctaLink, minHeight: 48, padding: '0 20px', fontSize: '1rem' }}>
+                      핵심 인사이트부터 보기
+                    </a>
+                  )}
+                  {canCompare && (
+                    <a href="#me" style={secondaryLink}>
+                      나와 비교하기
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
             {/* 첫 화면에서 가장 큰 그림이라 먼저 받는다(LCP) */}
             <img src={RESULTS_IMAGE} alt="" width={1200} height={630} fetchPriority="high" style={{ ...heroImage, flex: '1 1 360px', minWidth: 0, maxWidth: 520 }} />
           </div>
-          {highlights.length > 0 && <Highlights highlights={highlights} result={result} />}
+          {/* 숫자 카드는 글과 그림 아래에 한 줄로. 좁으면 두 줄로 나뉜다. */}
+          <dl style={{ width: '100%', margin: 'var(--spacing-8) 0 0', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 'var(--spacing-12)' }}>
+            <Figure label="응답자" value={`${result.total.toLocaleString()}명`} brand />
+            <Figure label="문항" value={`${questions.length}개`} />
+            <Figure label="주제" value={`${sections.length}가지`} />
+            {period && <Figure label="조사 기간" value={period} />}
+          </dl>
         </section>
 
         <div style={{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--colors-app-bg)', borderTop: rule, borderBottom: rule }}>
@@ -246,20 +274,13 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
         </div>
 
         <div style={{ ...wrap, paddingTop: 48, paddingBottom: 96, display: 'flex', flexWrap: 'wrap', gap: 48, alignItems: 'flex-start' }}>
-          <nav aria-label="주제" className="r-toc">
+          <nav aria-label="목차" className="r-toc">
             <Text size="sm" weight="bold" muted style={{ padding: '0 12px 8px' }}>
-              주제
+              목차
             </Text>
-            {sections.map(([id, section]) => (
-              <a key={id} href={`#${id}`} aria-current={active === id ? 'true' : undefined}>
-                {section}
-                <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--colors-fg-neutral-placeholder)' }}>{count(id)}</span>
-              </a>
-            ))}
-            {comparisons.length > 0 && (
-              <a href="#compare" aria-current={active === 'compare' ? 'true' : undefined}>
-                문항 비교
-                <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--colors-fg-neutral-placeholder)' }}>{comparisons.length}</span>
+            {highlights.length > 0 && (
+              <a href="#highlights" aria-current={active === 'highlights' ? 'true' : undefined}>
+                핵심 인사이트
               </a>
             )}
             {canCompare && (
@@ -267,12 +288,40 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
                 나와 비교하기
               </a>
             )}
-            <a href="#method" aria-current={active === 'method' ? 'true' : undefined} style={{ marginTop: 8, borderTop: rule, borderRadius: 0, fontSize: 14 }}>
+            {(highlights.length > 0 || canCompare) && <span aria-hidden="true" className="r-toc-rule" />}
+            {sections.map(([id, section], i) => (
+              <a key={id} href={`#${id}`} aria-current={active === id ? 'true' : undefined}>
+                <span>
+                  <span className="r-toc-no">{String(i + 1).padStart(2, '0')}</span>
+                  {section}
+                </span>
+                <span className="r-toc-count">{count(id)}</span>
+              </a>
+            ))}
+            {comparisons.length > 0 && (
+              <a href="#compare" aria-current={active === 'compare' ? 'true' : undefined}>
+                문항 비교
+                <span className="r-toc-count">{comparisons.length}</span>
+              </a>
+            )}
+            <span aria-hidden="true" className="r-toc-rule" />
+            <a href="#method" aria-current={active === 'method' ? 'true' : undefined} style={{ fontSize: 14 }}>
               어떻게 조사했나요
             </a>
           </nav>
 
           <div style={{ flex: '999 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 56 }}>
+            {highlights.length > 0 && <Highlights highlights={highlights} result={result} />}
+            {canCompare && (
+              <section id="me" aria-labelledby="me-title" tabIndex={-1} className="r-anchor" style={{ scrollMarginTop: 120, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
+                <SectionTitle id="me-title" icon="user">
+                  나와 비교하기
+                </SectionTitle>
+                <div style={{ padding: 'clamp(16px, 4vw, 28px)', borderRadius: 'var(--radii-lg)', border: '1px solid var(--colors-bg-neutral-hover)' }}>
+                  <MyPosition result={result} />
+                </div>
+              </section>
+            )}
             {breakdown?.note && (
               <div role="note" style={{ display: 'flex', gap: 'var(--spacing-8)', alignItems: 'center', padding: '12px 16px', borderRadius: 'var(--radii-md)', background: 'var(--colors-bg-neutral-hover)' }}>
                 <Icon name="info" size="sm" />
@@ -280,7 +329,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
               </div>
             )}
             {sections.map(([sectionId, section]) => (
-              <section key={sectionId} id={sectionId} aria-labelledby={`${sectionId}-title`} style={{ scrollMarginTop: 88, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
+              <section key={sectionId} id={sectionId} aria-labelledby={`${sectionId}-title`} tabIndex={-1} className="r-anchor" style={{ scrollMarginTop: 120, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
                 <SectionTitle id={`${sectionId}-title`} icon={sectionIcon(sectionId)}>
                   {section}
                 </SectionTitle>
@@ -293,7 +342,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
             ))}
 
             {comparisons.length > 0 && (
-              <section id="compare" aria-labelledby="compare-title" style={{ scrollMarginTop: 88, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
+              <section id="compare" aria-labelledby="compare-title" tabIndex={-1} className="r-anchor" style={{ scrollMarginTop: 120, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
                 <SectionTitle id="compare-title" icon="chartBar">
                   문항 비교
                 </SectionTitle>
@@ -303,22 +352,14 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
               </section>
             )}
 
-            {canCompare && (
-              <section id="me" aria-labelledby="me-title" style={{ scrollMarginTop: 88, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
-                <SectionTitle id="me-title" icon="user">
-                  나와 비교하기
-                </SectionTitle>
-                <div style={{ padding: 'clamp(16px, 4vw, 28px)', borderRadius: 'var(--radii-lg)', border: '1px solid var(--colors-bg-neutral-hover)' }}>
-                  <MyPosition result={result} />
-                </div>
-              </section>
-            )}
 
             <section
               id="method"
               aria-labelledby="method-title"
+              tabIndex={-1}
+              className="r-anchor"
               style={{
-                scrollMarginTop: 88,
+                scrollMarginTop: 120,
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 10,
@@ -347,6 +388,25 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
 }
 
 const rule = '1px solid var(--colors-bg-neutral-hover)'
+
+// 머리에서 주 버튼(ctaLink) 옆에 두는 보조 링크
+const secondaryLink: React.CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: 48,
+  padding: '0 20px',
+  borderRadius: 'var(--radii-md)',
+  border: '1px solid var(--colors-border-neutral-active)',
+  color: 'var(--colors-fg-neutral)',
+  fontWeight: 600,
+  textDecoration: 'none',
+}
+
+// 날짜(2026-11-16 또는 ISO 시각)를 한국 시간 "11. 16." 으로
+const shortDay = (iso: string) => {
+  const [, m, d] = new Date(iso.length === 10 ? `${iso}T00:00:00+09:00` : iso).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }).split('-')
+  return `${Number(m)}. ${Number(d)}.`
+}
 
 function SectionTitle({ id, icon, children }: { id: string; icon: React.ComponentProps<typeof Icon>['name']; children: React.ReactNode }) {
   return (
@@ -446,11 +506,11 @@ function Highlights({ highlights, result }: { highlights: Highlight[]; result: R
     if (li && list.current) list.current.scrollTo({ left: li.offsetLeft - list.current.offsetLeft - 24, behavior })
   }
   return (
-    <section aria-labelledby="highlights-title" style={{ width: '100%', marginTop: 'var(--spacing-20)', display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)' }}>
+    <section id="highlights" aria-labelledby="highlights-title" tabIndex={-1} className="r-anchor" style={{ scrollMarginTop: 120, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
       <style>{HIGHLIGHTS_CSS}</style>
-      <Heading level={2} size={4} id="highlights-title">
+      <SectionTitle id="highlights-title" icon="sparkles">
         핵심 인사이트
-      </Heading>
+      </SectionTitle>
       <ol ref={list} className="hl-list" aria-labelledby="highlights-title" tabIndex={scrollable ? 0 : undefined}>
         {highlights.map((h, i) => (
           <li key={h.title} data-index={i} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)', padding: '24px 24px 8px', borderRadius: 'var(--radii-lg)', border: rule, background: 'var(--colors-app-bg)' }}>
@@ -500,7 +560,6 @@ function Figure({ label, value, brand }: { label: string; value: string; brand?:
         display: 'flex',
         flexDirection: 'column',
         gap: 2,
-        minWidth: 140,
         padding: '16px 20px',
         borderRadius: 12,
         background: brand ? 'var(--colors-bg-brand)' : undefined,
@@ -508,7 +567,7 @@ function Figure({ label, value, brand }: { label: string; value: string; brand?:
       }}
     >
       <dt style={{ fontSize: 14, fontWeight: 600, color: 'var(--colors-fg-neutral-placeholder)' }}>{label}</dt>
-      <dd style={{ margin: 0, fontSize: '1.875rem', fontWeight: 800, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', color: brand ? 'var(--colors-fg-brand)' : 'var(--colors-fg-neutral-active)' }}>
+      <dd style={{ margin: 0, fontSize: 'clamp(1.375rem, 1.5vw + 1rem, 1.875rem)', fontWeight: 800, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', color: brand ? 'var(--colors-fg-brand)' : 'var(--colors-fg-neutral-active)' }}>
         {value}
       </dd>
     </div>

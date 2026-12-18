@@ -1,8 +1,8 @@
 import { Link, Outlet, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Heading, Icon, Select, Tag, Text } from 'daleui'
 import { Logo } from '@/components/Logo'
-import { ADMIN_CSS, AdminDaily, AdminError } from '@/components/Admin'
-import { EDITIONS, findEdition, isBeta, isClosed } from '@/editions'
+import { ADMIN_CSS, AdminError } from '@/components/Admin'
+import { EDITIONS, findEdition, isBeta } from '@/editions'
 import { adminFetch } from '@/lib/adminFetch'
 import type { AdminSummary } from '@/server/admin'
 
@@ -30,24 +30,9 @@ export const Route = createFileRoute('/admin')({
 })
 
 function AdminLayout() {
-  const { edition: editionId, summary } = Route.useLoaderData()
+  const { edition: editionId } = Route.useLoaderData()
   const navigate = useNavigate()
   const edition = findEdition(editionId)
-  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
-  const todayCount = summary.daily.find((d) => d.date === today)?.count ?? 0
-  const daysLeft = edition?.closesAt ? Math.ceil((new Date(edition.closesAt).getTime() - Date.now()) / 86_400_000) : undefined
-
-  // 응답 기간 중 며칠째인지. 시작일이 없으면 진행 막대를 그리지 않는다.
-  const day = (iso: string) => new Date(iso.length === 10 ? `${iso}T00:00:00+09:00` : iso).getTime()
-  const period =
-    edition?.opensAt && edition.closesAt
-      ? (() => {
-          const total = Math.ceil((day(edition.closesAt) - day(edition.opensAt)) / 86_400_000)
-          const elapsed = Math.min(total, Math.max(0, Math.ceil((Date.now() - day(edition.opensAt)) / 86_400_000)))
-          return { total, elapsed }
-        })()
-      : undefined
-
   return (
     <div style={page}>
       <style>{ADMIN_CSS}</style>
@@ -76,7 +61,10 @@ function AdminLayout() {
         </div>
         <nav aria-label="보기" style={{ ...bar, display: 'flex', gap: 'var(--spacing-4)' }}>
           <Link to="/admin" search={{ edition: editionId }} activeOptions={{ exact: true, includeSearch: false }} className="admin-tab">
-            문항별 분포
+            현황
+          </Link>
+          <Link to="/admin/questions" search={{ edition: editionId }} activeOptions={{ includeSearch: false }} className="admin-tab">
+            문항별 집계
           </Link>
           <Link to="/admin/raw" search={{ edition: editionId }} activeOptions={{ includeSearch: false }} className="admin-tab">
             원본 응답
@@ -85,44 +73,12 @@ function AdminLayout() {
       </header>
 
       <main style={container}>
-        <section aria-label="요약" className="admin-stats">
-          <Stat label="총 응답" value={summary.total.toLocaleString()} unit="건" />
-          <Stat label={`오늘 ${Number(today.slice(5, 7))}. ${Number(today.slice(8, 10))}.`} value={todayCount.toLocaleString()} unit="건" brand />
-          {edition && daysLeft !== undefined && (
-            <Stat label="마감까지" value={isClosed(edition) ? '마감' : String(daysLeft)} unit={isClosed(edition) ? undefined : '일'} note={period && `${period.total}일 중 ${period.elapsed}일째`}>
-              {period && (
-                <div aria-hidden="true" style={{ height: 6, borderRadius: 'var(--radii-full)', background: 'var(--colors-bg-brand-active)' }}>
-                  <div style={{ width: `${(period.elapsed / period.total) * 100}%`, height: '100%', borderRadius: 'var(--radii-full)', background: 'var(--colors-bg-solid-brand)' }} />
-                </div>
-              )}
-            </Stat>
-          )}
-        </section>
-
-        <AdminDaily daily={summary.daily} closesAt={edition?.closesAt} />
-
         <Outlet />
 
         <Text size="xs" muted>
           원본 응답은 공개하지 않아요. 이 화면의 데이터는 캐시되지 않아요.
         </Text>
       </main>
-    </div>
-  )
-}
-
-function Stat({ label, value, unit, brand, note, children }: { label: string; value: string; unit?: string; brand?: boolean; note?: string; children?: React.ReactNode }) {
-  return (
-    <div className="admin-panel admin-stat">
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--spacing-8)', alignItems: 'baseline' }}>
-        <span className="admin-stat-label">{label}</span>
-        {note && <span className="admin-stat-label">{note}</span>}
-      </div>
-      <span className="admin-stat-value" style={{ color: brand ? 'var(--colors-fg-brand)' : undefined }}>
-        {value}
-        {unit && <span style={{ fontSize: '1rem', fontWeight: 600 }}> {unit}</span>}
-      </span>
-      {children}
     </div>
   )
 }

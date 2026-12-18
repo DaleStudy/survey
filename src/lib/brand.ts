@@ -29,6 +29,7 @@ export const sectionTitle: React.CSSProperties = {
   fontWeight: 800,
   letterSpacing: '-0.025em',
   color: 'var(--colors-fg-neutral-active)',
+  textWrap: 'balance',
 }
 export const eyebrow: React.CSSProperties = { margin: 0, fontSize: '0.875rem', fontWeight: 700, letterSpacing: '0.04em', color: 'var(--colors-fg-brand)' }
 
