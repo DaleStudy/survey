@@ -47,7 +47,7 @@ export function QuestionResult({ q, breakdown, edition }: { q: QuestionStat; bre
           </Heading>
           <Text size="sm" muted>
             {q.answered.toLocaleString()}명이 답했어요.{q.type === 'multi' ? ` 여러 개 고를 수 있어서 합이 ${q.answered < FEW_ANSWERED ? '답한 사람 수' : '100%'}를 넘어요.` : ''}
-            {q.answered < FEW_ANSWERED ? ' 답한 사람이 적어서 비율 대신 인원으로 보여 줘요.' : q.answered < MIN_GROUP ? ' 답한 사람이 적어서 몇 명의 답에 따라 비율이 크게 달라져요.' : ''}
+            {q.answered < FEW_ANSWERED ? ' 응답자 수가 적어 비율 대신 인원으로 보여 줘요.' : q.answered < MIN_GROUP ? ' 응답자 수가 적어 소수의 응답에 따라 비율이 크게 달라질 수 있어요.' : ''}
           </Text>
         </div>
         <div style={{ display: 'flex', gap: 'var(--spacing-16)', alignItems: 'flex-start', marginLeft: 'auto' }}>
