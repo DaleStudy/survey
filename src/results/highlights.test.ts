@@ -15,5 +15,15 @@ describe('핵심 인사이트', () => {
       const ids = sharedCharts(await entries[edition].load()).map((c) => c.id)
       for (const h of highlights) expect(ids).toContain(h.chart)
     })
+
+    test(`${edition}: 덧붙인 막대는 결과 화면에 있는 문항의 선택지다`, async () => {
+      const charts = sharedCharts(await entries[edition].load())
+      for (const bar of highlights.flatMap((h) => [h.lead, h.follow])) {
+        if (!bar) continue
+        const chart = charts.find((c) => c.id === bar.chart)
+        expect(chart?.kind).toBe('question')
+        if (chart?.kind === 'question') expect(chart.q.options.map((o) => o.code)).toContain(bar.option)
+      }
+    })
   }
 })
