@@ -1,6 +1,6 @@
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { Heading, Icon, Tag, Text } from 'daleui'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { findEdition } from '@/editions'
 import { ctaLink, eyebrow, heroImage } from '@/lib/brand'
 import { ogImage } from '@/lib/og'
@@ -79,13 +79,13 @@ function BreakdownPicker({ breakdowns, active }: { breakdowns: Breakdown[]; acti
     return () => observer.disconnect()
   }, [])
   return (
-    <nav aria-label="집단별로 보기" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-12)', alignItems: 'center', minWidth: 0, maxWidth: '100%' }}>
-      <Text size="sm" weight="bold">
+    <nav aria-label="집단별로 보기" style={{ display: 'flex', gap: 'var(--spacing-12)', alignItems: 'center', minWidth: 0, maxWidth: '100%' }}>
+      <Text size="sm" weight="bold" className="r-by-label">
         나눠 보기
       </Text>
       {/* 기준이 많아서 좁은 화면에서는 줄을 바꾸지 않고 옆으로 넘긴다. 줄을 바꾸면 위에 붙는 막대가 화면을 너무 많이 가린다.
           스크롤 막대는 숨기고, 더 있는 쪽 가장자리를 흐리게 해서 넘길 수 있다는 것을 보인다(.r-strip). 흐림이 회색 바탕까지 지우지 않게 바탕은 바깥에 둔다. */}
-      <div style={{ display: 'flex', maxWidth: '100%', padding: 'var(--spacing-4)', borderRadius: 12, background: 'var(--colors-bg-neutral-hover)', boxSizing: 'border-box' }}>
+      <div style={{ display: 'flex', minWidth: 0, padding: 'var(--spacing-4)', borderRadius: 12, background: 'var(--colors-bg-neutral-hover)', boxSizing: 'border-box' }}>
         <div ref={strip} className="r-strip">
           {options.map((o) => {
             const on = o.id === active
@@ -145,21 +145,33 @@ function useActiveSection(ids: string[]) {
   return active
 }
 
-// 목차는 넓은 화면에서만 왼쪽에 둔다. 좁으면 본문만 남긴다.
 // 나눠 보기 줄 양 끝의 흐림 너비
 const FADE_PX = 32
 
+// 목차는 넓은 화면에서 왼쪽에 둔다(.r-toc). 좁으면 위에 붙는 막대의 버튼으로 바꾸고, 누르면 화면 아래에서 올라온다(.r-sheet).
 const RESULTS_CSS = `
+.r-bar { display: flex; flex-wrap: wrap; gap: var(--spacing-12); align-items: center; justify-content: space-between; max-width: 1120px; margin: 0 auto; padding: var(--spacing-12) 24px; box-sizing: border-box; }
 .r-toc { flex: 1 1 200px; max-width: 240px; position: sticky; top: 88px; display: flex; flex-direction: column; gap: 2px; }
-.r-toc a { display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 12px; border-radius: var(--radii-md); color: inherit; text-decoration: none; }
-.r-toc a:hover { background: var(--colors-bg-neutral-hover); }
-.r-toc a[aria-current='true'] { background: var(--colors-bg-brand-hover); color: var(--colors-fg-brand); font-weight: 700; }
+.r-toc-link { display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 12px; border-radius: var(--radii-md); color: inherit; text-decoration: none; }
+.r-toc-link:hover { background: var(--colors-bg-neutral-hover); }
+.r-toc-link[aria-current='true'] { background: var(--colors-bg-brand-hover); color: var(--colors-fg-brand); font-weight: 700; }
 .r-toc-no { margin-right: 8px; font-size: 0.8125rem; font-weight: 700; color: var(--colors-fg-brand); font-variant-numeric: tabular-nums; }
 .r-toc-count { font-size: 0.8125rem; font-weight: 500; color: var(--colors-fg-neutral-placeholder); }
 .r-toc-rule { margin: 8px 12px; border-top: 1px solid var(--colors-bg-neutral-hover); }
 /* 목차 링크로 옮겨 간 섹션은 키보드 초점을 받지만(tabIndex -1), 마우스로 누른 경우에는 테두리를 그리지 않는다 */
 .r-anchor:focus:not(:focus-visible) { outline: none; }
-@media (max-width: 860px) { .r-toc { display: none; } }
+.r-sheet { inset: auto 0 0; box-sizing: border-box; width: 100%; max-width: none; max-height: 80svh; margin: 0; padding: var(--spacing-20) var(--spacing-12) calc(var(--spacing-20) + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 20px 20px 0 0; background: var(--colors-app-bg); color: var(--colors-fg-neutral); }
+.r-sheet::backdrop { background: rgb(0 0 0 / 0.4); }
+.r-sheet .r-toc-link { min-height: 44px; }
+.r-sheet-button { display: inline-flex; gap: var(--spacing-8); align-items: center; min-height: 44px; padding: 0 var(--spacing-12); border: 1px solid var(--colors-border-neutral-active); border-radius: var(--radii-md); background: var(--colors-app-bg); color: inherit; font: inherit; font-size: 0.875rem; cursor: pointer; }
+.r-sheet-button:focus-visible { outline: 2px solid var(--colors-border-brand-focus); outline-offset: 2px; }
+@media (max-width: 860px) { .r-toc { display: none; } .r-sheet:popover-open { display: flex; flex-direction: column; gap: 2px; } }
+@media (min-width: 861px) { .r-sheet, .r-sheet-button { display: none; } }
+/* 휴대폰에서는 기준 네 개가 한 줄에 다 보이게 앞의 글자를 뺀다. 화면 낭독기에는 nav 이름이 남는다 */
+.r-by-label { flex: none; }
+@media (max-width: 480px) { .r-by-label { display: none; } }
+/* 휴대폰에서는 두 줄이 되므로 여백을 줄여 본문을 덜 가린다 */
+@media (max-width: 600px) { .r-bar { gap: var(--spacing-8); padding-block: var(--spacing-8); } .r-sheet-button { flex: 1 1 100%; } }
 @property --fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .r-strip {
@@ -182,6 +194,49 @@ const RESULTS_CSS = `
 @media (forced-colors: active) { .r-strip a[aria-current='page'] { outline: 2px solid CanvasText; outline-offset: -2px; } }
 `
 
+type TocItem = { id: string; label: string; no?: string; count?: number }
+
+// 목차 링크. 묶음 사이에는 줄을 긋는다. 왼쪽 목차와 좁은 화면의 목차가 함께 쓴다.
+function TocLinks({ items, active }: { items: TocItem[][]; active: string }) {
+  return items
+    .filter((group) => group.length > 0)
+    .map((group, i) => (
+      <Fragment key={group[0].id}>
+        {i > 0 && <span aria-hidden="true" className="r-toc-rule" />}
+        {group.map((t) => (
+          <a key={t.id} href={`#${t.id}`} className="r-toc-link" aria-current={active === t.id ? 'true' : undefined}>
+            <span>
+              {t.no && <span className="r-toc-no">{t.no}</span>}
+              {t.label}
+            </span>
+            {t.count !== undefined && <span className="r-toc-count">{t.count}</span>}
+          </a>
+        ))}
+      </Fragment>
+    ))
+}
+
+// 좁은 화면의 목차. 버튼에 지금 보는 주제를 적고, 바깥을 누르거나 Esc 를 누르면 브라우저가 닫는다(popover).
+function TocSheet({ items, active }: { items: TocItem[][]; active: string }) {
+  const sheet = useRef<HTMLElement>(null)
+  return (
+    <>
+      <button type="button" className="r-sheet-button" popoverTarget="toc-sheet">
+        <Icon name="menu" size="sm" />
+        <b>목차</b>
+        {items.flat().find((t) => t.id === active)?.label}
+        <Icon name="chevronDown" size="sm" style={{ marginLeft: 'auto' }} />
+      </button>
+      <nav ref={sheet} id="toc-sheet" popover="auto" aria-label="목차" className="r-sheet" onClick={(e) => (e.target as Element).closest('a') && sheet.current?.hidePopover()}>
+        <Text size="sm" weight="bold" muted style={{ padding: '0 12px 8px' }}>
+          목차
+        </Text>
+        <TocLinks items={items} active={active} />
+      </nav>
+    </>
+  )
+}
+
 function Results({ title, result }: { title: string; result: ResultSet }) {
   const { by } = Route.useSearch()
   const breakdowns = useMemo(() => shownBreakdowns(result), [result])
@@ -200,8 +255,15 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
   const period = edition?.opensAt && edition.closesAt ? `${shortDay(edition.opensAt)}–${shortDay(edition.closesAt)}` : undefined
   // 비교할 수 있는 항목이 없으면(문항을 숨겼거나 답한 사람이 적으면) 나와 비교하기를 두지 않는다
   const canCompare = availableMetrics(result).length > 0
-  const active = useActiveSection([...(highlights.length ? ['highlights'] : []), ...(canCompare ? ['me'] : []), ...sections.map(([id]) => id), ...(comparisons.length ? ['compare'] : []), 'method'])
-  const count = (id: string) => questions.filter((q) => q.sectionId === id).length
+  const toc: TocItem[][] = [
+    [...(highlights.length ? [{ id: 'highlights', label: '핵심 인사이트' }] : []), ...(canCompare ? [{ id: 'me', label: '나와 비교하기' }] : [])],
+    [
+      ...sections.map(([id, label], i) => ({ id, label, no: String(i + 1).padStart(2, '0'), count: questions.filter((q) => q.sectionId === id).length })),
+      ...(comparisons.length ? [{ id: 'compare', label: '문항 비교', count: comparisons.length }] : []),
+    ],
+    [{ id: 'method', label: '어떻게 조사했나요' }],
+  ]
+  const active = useActiveSection(toc.flat().map((t) => t.id))
   const wrap: React.CSSProperties = { maxWidth: 1120, margin: '0 auto', padding: '0 24px', boxSizing: 'border-box' }
 
   return (
@@ -267,7 +329,8 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
         </section>
 
         <div style={{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--colors-app-bg)', borderTop: rule, borderBottom: rule }}>
-          <div style={{ ...wrap, paddingTop: 'var(--spacing-12)', paddingBottom: 'var(--spacing-12)', display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-12)', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div className="r-bar">
+            <TocSheet items={toc} active={active} />
             <BreakdownPicker breakdowns={breakdowns} active={breakdown?.id} />
             {result.sample && <Tag tone="warning">예시 데이터</Tag>}
           </div>
@@ -278,36 +341,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
             <Text size="sm" weight="bold" muted style={{ padding: '0 12px 8px' }}>
               목차
             </Text>
-            {highlights.length > 0 && (
-              <a href="#highlights" aria-current={active === 'highlights' ? 'true' : undefined}>
-                핵심 인사이트
-              </a>
-            )}
-            {canCompare && (
-              <a href="#me" aria-current={active === 'me' ? 'true' : undefined}>
-                나와 비교하기
-              </a>
-            )}
-            {(highlights.length > 0 || canCompare) && <span aria-hidden="true" className="r-toc-rule" />}
-            {sections.map(([id, section], i) => (
-              <a key={id} href={`#${id}`} aria-current={active === id ? 'true' : undefined}>
-                <span>
-                  <span className="r-toc-no">{String(i + 1).padStart(2, '0')}</span>
-                  {section}
-                </span>
-                <span className="r-toc-count">{count(id)}</span>
-              </a>
-            ))}
-            {comparisons.length > 0 && (
-              <a href="#compare" aria-current={active === 'compare' ? 'true' : undefined}>
-                문항 비교
-                <span className="r-toc-count">{comparisons.length}</span>
-              </a>
-            )}
-            <span aria-hidden="true" className="r-toc-rule" />
-            <a href="#method" aria-current={active === 'method' ? 'true' : undefined} style={{ fontSize: 14 }}>
-              어떻게 조사했나요
-            </a>
+            <TocLinks items={toc} active={active} />
           </nav>
 
           <div style={{ flex: '999 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 56 }}>
