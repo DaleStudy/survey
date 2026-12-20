@@ -155,7 +155,7 @@ function useActiveSection(ids: string[]) {
 const FADE_PX = 32
 
 // 목차는 넓은 화면에서 왼쪽에 두고(.r-toc), 좁으면 위에 붙어 옆으로 넘기는 탭 줄로 바꾼다(.r-tabs).
-// 탭처럼 보여도 주제를 숨기지 않고 그 자리로 옮겨 간다. 숨기면 인사이트와 공유 링크가 가리키는 차트를 찾을 수 없다.
+// 탭처럼 보여도 주제를 숨기지 않고 그 자리로 옮겨 간다. 숨기면 공유 링크가 가리키는 차트를 찾을 수 없다.
 // 나눠 보기(.r-by)는 주제별 차트에만 쓰이므로 그 묶음(.r-topics) 안에서만 위에 붙는다.
 const RESULTS_CSS = `
 .r-toc { flex: 1 1 200px; max-width: 240px; position: sticky; top: 24px; display: flex; flex-direction: column; gap: 2px; }
@@ -479,8 +479,8 @@ function SectionTitle({ id, icon, children }: { id: string; icon: React.Componen
   )
 }
 
-// 인사이트마다 근거 차트의 줄 몇 개를 작게 그린다(HighlightChart). 그래프 위의 질문이 그 차트로 내려가는 링크다.
-// 카드 id 가 공유 차트 id 와 같다. 넓은 화면은 두 줄로 펼치고, 좁은 화면은 옆으로 넘기는 카드로 바꾼다(HIGHLIGHTS_CSS).
+// 인사이트마다 근거 차트의 줄 몇 개를 작게 그린다(HighlightChart). 원래 차트로 가는 링크는 두지 않는다. 더 볼 것이 적은데 긴 페이지 아래로 옮겨 가 읽던 흐름이 끊긴다.
+// 넓은 화면은 두 줄로 펼치고, 좁은 화면은 옆으로 넘기는 카드로 바꾼다(HIGHLIGHTS_CSS).
 // 저절로 넘어가지는 않는다. 첫 장 말고는 잘 안 보이고, 화면 낭독기로 읽기도 어렵다.
 const HIGHLIGHTS_CSS = `
 .hl-list { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-16); }
