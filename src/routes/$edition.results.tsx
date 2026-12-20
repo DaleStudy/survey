@@ -179,7 +179,8 @@ const RESULTS_CSS = `
 .r-topics .r-anchor { scroll-margin-top: 96px; }
 /* 목차 링크로 옮겨 간 섹션은 키보드 초점을 받지만(tabIndex -1), 마우스로 누른 경우에는 테두리를 그리지 않는다 */
 .r-anchor:focus:not(:focus-visible) { outline: none; }
-@media (max-width: 860px) {
+/* 태블릿을 가로로 둔 폭(1024px)까지는 사이드바를 두면 본문이 좁아져서 탭을 쓴다 */
+@media (max-width: 1024px) {
   .r-toc { display: none; }
   .r-tabs { display: block; }
   .r-body { border-top: 0; }
