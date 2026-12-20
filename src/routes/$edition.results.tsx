@@ -391,7 +391,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
                     <SectionTitle id={`${sectionId}-title`} icon={sectionIcon(sectionId)}>
                       {section}
                     </SectionTitle>
-                    <TopicCards questions={questions.filter((q) => q.sectionId === sectionId)} lead={LEADS[result.edition]?.[sectionId]} breakdown={breakdown} edition={result.edition} />
+                    <TopicCards questions={questions.filter((q) => q.sectionId === sectionId)} lead={LEADS[result.edition]?.[sectionId]} breakdown={breakdown} edition={result.edition} total={result.total} />
                   </section>
                 ))}
               </div>
@@ -476,14 +476,14 @@ function Dots({ total, count, label }: { total: number; count: number; label: st
 
 // 주제의 대표 문항을 크게 먼저 두고 나머지는 두 줄로 놓는다. 문항이 모두 같은 크기면 긴 페이지에서 어디를 볼지 알기 어렵다.
 // 접지는 않는다. 접으면 공유 링크와 페이지 안 찾기로 닿을 수 없고 덜 읽힌다.
-function TopicCards({ questions, lead, breakdown, edition }: { questions: QuestionStat[]; lead?: { question: string; figure: string }; breakdown?: Breakdown; edition: string }) {
+function TopicCards({ questions, lead, breakdown, edition, total }: { questions: QuestionStat[]; lead?: { question: string; figure: string }; breakdown?: Breakdown; edition: string; total: number }) {
   const first = questions.find((q) => q.id === lead?.question)
   const rest = questions.filter((q) => q !== first)
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)' }}>
-      {first && <QuestionResult q={first} breakdown={breakdown} edition={edition} figure={lead?.figure} />}
+      {first && <QuestionResult q={first} breakdown={breakdown} edition={edition} figure={lead?.figure} total={total} />}
       {rest.map((q) => (
-        <QuestionResult key={q.id} q={q} breakdown={breakdown} edition={edition} />
+        <QuestionResult key={q.id} q={q} breakdown={breakdown} edition={edition} total={total} />
       ))}
     </div>
   )
@@ -524,10 +524,10 @@ function Highlights({ highlights, result }: { highlights: Highlight[]; result: R
           <li key={h.title} className="r-highlight">
             <BigPercent>{`${Math.round(optionOf(result, h.figure).share * 100)}%`}</BigPercent>
             <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
-              <Heading level={3} size={5} wordBreak="cjk" style={{ fontSize: '1.1875rem', lineHeight: 1.45, fontWeight: 700 }}>
+              <Heading level={3} size={5} wordBreak="cjk" style={{ fontSize: '1.1875rem', lineHeight: 1.45, fontWeight: 700, textWrap: 'balance' }}>
                 {h.title}
               </Heading>
-              <Text style={{ lineHeight: 1.7 }}>{keepTogether(h.text)}</Text>
+              <Text style={{ lineHeight: 1.7, textWrap: 'pretty' }}>{keepTogether(h.text)}</Text>
             </div>
           </li>
         ))}

@@ -16,9 +16,18 @@ const percent = (share: number) => `${Math.round(share * 100)}%`
 
 // 문항 카드. 요약의 첫 문장이 제목이고 질문은 그 위에 작게 둔다. 요약은 전체 응답 기준이라 집단별로 나눠 볼 때와 요약이 없는 문항은 질문이 제목이다.
 // 카드는 한 줄에 하나씩 놓고, 넓은 화면에서는 글과 차트를 나란히 놓는다. figure 를 주면 주제의 대표 문항으로 보고 큰 숫자와 옅은 바탕을 더한다.
-export function QuestionResult({ q, breakdown, edition, figure }: { q: QuestionStat; breakdown?: Breakdown; edition: string; figure?: string }) {
+// total 을 주면 모두가 답한 문항은 인원을 적지 않는다. 전체 인원은 페이지 머리에 있고, 일부만 답한 문항만 기준이 달라 인원이 필요하다.
+export function QuestionResult({ q, breakdown, edition, figure, total }: { q: QuestionStat; breakdown?: Breakdown; edition: string; figure?: string; total?: number }) {
   const groups = breakdown?.questions[q.id]
   const summary = groups ? undefined : summarize(edition, q.id, [q])
+  const note = [
+    q.answered !== total && `${q.answered.toLocaleString()}명이 답했어요.`,
+    q.mean !== undefined && !groups && `평균은 5점 만점에 ${q.mean.toFixed(1)}점이에요.`,
+    q.type === 'multi' && `여러 개 고를 수 있어서 합이 ${q.answered < FEW_ANSWERED ? '답한 사람 수' : '100%'}를 넘어요.`,
+    q.answered < FEW_ANSWERED ? '응답자 수가 적어 비율 대신 인원으로 보여 줘요.' : q.answered < MIN_GROUP && '응답자 수가 적어 소수의 응답에 따라 비율이 크게 달라질 수 있어요.',
+  ]
+    .filter(Boolean)
+    .join(' ')
   if (q.hidden) {
     return (
       <article style={{ ...card, flexDirection: 'row', gap: 14, alignItems: 'flex-start', padding: '20px 24px', border: 0, background: 'var(--colors-bg-neutral-hover)' }}>
@@ -34,18 +43,21 @@ export function QuestionResult({ q, breakdown, edition, figure }: { q: QuestionS
   }
   return (
     <article id={q.id} style={{ ...card, ...(figure && summary && { background: 'var(--colors-bg-brand)', borderColor: 'var(--colors-bg-brand-active)' }) }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-20) var(--spacing-40)' }}>
-        <div style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
-          <CardTitle question={q.label} title={summary?.title} figure={figure && summary && fillSlots(figure, [q])} />
-          {summary?.detail && <Text style={{ lineHeight: 1.7 }}>{keepTogether(summary.detail)}</Text>}
-          <Text size="sm" muted>
-            {q.answered.toLocaleString()}명이 답했어요.{q.mean !== undefined && !groups && ` 평균은 5점 만점에 ${q.mean.toFixed(1)}점이에요.`}
-            {q.type === 'multi' ? ` 여러 개 고를 수 있어서 합이 ${q.answered < FEW_ANSWERED ? '답한 사람 수' : '100%'}를 넘어요.` : ''}
-            {q.answered < FEW_ANSWERED ? ' 응답자 수가 적어 비율 대신 인원으로 보여 줘요.' : q.answered < MIN_GROUP ? ' 응답자 수가 적어 소수의 응답에 따라 비율이 크게 달라질 수 있어요.' : ''}
-          </Text>
-        </div>
-        <div style={{ flex: '2 1 380px', minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 'var(--spacing-12)' }}>
-          {breakdown && groups ? <ResultChart q={q} breakdown={breakdown} groups={groups} /> : <TotalChart q={q} strong={summary?.strong ?? topOption(q)} />}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
+        {summary && <Question text={q.label} />}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-20) var(--spacing-40)' }}>
+          <div style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
+            <CardTitle title={summary?.title ?? q.label} figure={figure && summary && fillSlots(figure, [q])} />
+            {summary?.detail && <Text style={{ lineHeight: 1.7, textWrap: 'pretty' }}>{keepTogether(summary.detail)}</Text>}
+            {note && (
+              <Text size="sm" muted style={{ textWrap: 'pretty' }}>
+                {note}
+              </Text>
+            )}
+          </div>
+          <div style={{ flex: '2 1 380px', minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 'var(--spacing-12)' }}>
+            {breakdown && groups ? <ResultChart q={q} breakdown={breakdown} groups={groups} /> : <TotalChart q={q} strong={summary?.strong ?? topOption(q)} />}
+          </div>
         </div>
       </div>
       <CardFooter share={<ChartShareButton edition={edition} id={q.id} title={q.label} />}>
@@ -103,23 +115,27 @@ function topOption(q: QuestionStat): Set<string> {
 }
 
 // 질문과 결론. 결론이 있으면 그것이 제목이고 질문은 위에 작게 둔다. 대표 문항은 그 사이에 비율을 크게 적는다.
-// 요약이 제목이 되면 질문은 그 위로 올라간다. 답처럼 굵은 제목과 헷갈리지 않게 질문은 Q 를 붙여 보라색으로 쓴다.
-function CardTitle({ question, title, figure, asked = true }: { question: string; title?: string; figure?: string; asked?: boolean }) {
+// 요약이 제목이 되면 질문은 카드 맨 위에 한 줄로 따로 둔다. 글과 차트를 나란히 놓아도 카드 폭을 다 써서 줄이 잘 바뀌지 않는다.
+// 답처럼 굵은 제목과 헷갈리지 않게 질문은 Q 를 붙여 보라색으로 쓴다.
+function Question({ text, asked = true }: { text: string; asked?: boolean }) {
+  return (
+    <p style={{ margin: 0, display: 'flex', gap: 8, fontSize: '0.9375rem', lineHeight: 1.5, fontWeight: 600, color: 'var(--colors-fg-brand)', textWrap: 'balance' }}>
+      {asked && (
+        <span aria-hidden="true" style={{ flex: 'none', fontWeight: 800 }}>
+          Q.
+        </span>
+      )}
+      <span>{text}</span>
+    </p>
+  )
+}
+
+function CardTitle({ title, figure }: { title: string; figure?: string }) {
   return (
     <>
-      {title && (
-        <p style={{ margin: 0, display: 'flex', gap: 8, fontSize: '0.9375rem', lineHeight: 1.5, fontWeight: 600, color: 'var(--colors-fg-brand)' }}>
-          {asked && (
-            <span aria-hidden="true" style={{ flex: 'none', fontWeight: 800 }}>
-              Q.
-            </span>
-          )}
-          <span>{question}</span>
-        </p>
-      )}
       {figure && <BigPercent>{figure}</BigPercent>}
-      <Heading level={3} size={5} wordBreak="cjk" style={{ fontSize: figure ? '1.375rem' : '1.1875rem', lineHeight: 1.45, fontWeight: 700 }}>
-        {title ? keepTogether(title) : question}
+      <Heading level={3} size={5} wordBreak="cjk" style={{ fontSize: figure ? '1.375rem' : '1.1875rem', lineHeight: 1.45, fontWeight: 700, textWrap: 'balance' }}>
+        {keepTogether(title)}
       </Heading>
     </>
   )
@@ -162,8 +178,9 @@ export function ComparisonResult({ view, breakdown, edition }: { view: Compariso
   return (
     <article id={`compare-${comparison.id}`} style={card}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
-        <CardTitle question={comparison.title} title={summary?.title} asked={false} />
-        {summary?.detail && <Text style={{ lineHeight: 1.7 }}>{keepTogether(summary.detail)}</Text>}
+        {summary && <Question text={comparison.title} asked={false} />}
+        <CardTitle title={summary?.title ?? comparison.title} />
+        {summary?.detail && <Text style={{ lineHeight: 1.7, textWrap: 'pretty' }}>{keepTogether(summary.detail)}</Text>}
         <Text size="sm" muted>
           {series.map((s) => `${s.name} ${s.q.answered.toLocaleString()}명`).join(' · ')}이 답했어요.
           {comparison.note && ` ${comparison.note}`}
