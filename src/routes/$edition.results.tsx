@@ -8,6 +8,7 @@ import { koDate } from '@/lib/date'
 import { keepTogether } from '@/lib/text'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
+import { EditionStrip } from '@/components/EditionStrip'
 import { MyPosition } from '@/components/MyPosition'
 import { BigPercent, ComparisonResult, QuestionResult } from '@/components/ResultCards'
 import { UpcomingResults } from '@/components/UpcomingResults'
@@ -318,6 +319,7 @@ function Results({ result }: { result: ResultSet }) {
           <Link to="/results" style={{ display: 'inline-flex', gap: 'var(--spacing-4)', alignItems: 'center', minHeight: 32, color: 'inherit', fontWeight: 500, textDecoration: 'none' }}>
             <Icon name="chevronLeft" size="sm" /> 모든 회차 결과
           </Link>
+          <EditionStrip current={result.edition} />
           {/* 넓은 화면은 제목 옆에 그림을 두고, 좁으면 그림이 버튼 아래로 내려간다 */}
           <div style={{ width: '100%', display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-32) var(--spacing-40)', alignItems: 'center' }}>
             <div style={{ flex: '0 1 530px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)', alignItems: 'flex-start' }}>

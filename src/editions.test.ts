@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
-import { EDITIONS, type Edition, doneKey, isBeta, isClosed, openEditions } from './editions'
+import { EDITIONS, type Edition, doneKey, isBeta, isClosed, nextEditionYear, openEditions } from './editions'
 import { DEV_TYPES } from './lib/devType'
 import { QUESTION_EDITIONS, SCALE_POINTS, questionsFor } from './questions/survey'
 
@@ -50,6 +50,13 @@ describe('회차', () => {
   test('마감이 지나면 열린 회차에서 빠진다', () => {
     expect(openEditions(new Date('2026-11-20T00:00:00+09:00')).map((e) => e.id)).toContain('2026')
     expect(openEditions(new Date('2026-12-14T00:00:00+09:00')).map((e) => e.id)).not.toContain('2026')
+  })
+
+  test('다음 회차는 가장 최근 회차의 다음 해이고, 예시 회차와 반기·트랙 회차 꼬리는 세지 않는다', () => {
+    const e = (id: string, sample?: boolean): Edition => ({ ...edition(), id, sample })
+    expect(nextEditionYear([e('2026'), e('2025', true)])).toBe(2027)
+    expect(nextEditionYear([e('2026'), e('2027-h1')])).toBe(2028)
+    expect(nextEditionYear([e('2026'), e('2030', true)])).toBe(2027)
   })
 })
 

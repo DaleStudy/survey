@@ -75,3 +75,9 @@ export function isPublished(edition: Edition, now: Date = new Date()): boolean {
 export function openEditions(now: Date = new Date()): Edition[] {
   return EDITIONS.filter((e) => e.survey && !isClosed(e, now))
 }
+
+// 다음 회차의 해. 응답을 받는 회차가 없을 때 결과 화면의 다음 회차 자리에 적는다.
+// 아직 날짜가 없어서 가장 최근 회차의 다음 해로 두고, 다음 회차를 EDITIONS 에 더하면 그 회차가 자리를 대신한다. 예시 회차는 세지 않는다.
+export function nextEditionYear(editions: Edition[] = EDITIONS): number {
+  return Math.max(...editions.filter((e) => !e.sample).map((e) => Number.parseInt(e.id, 10))) + 1
+}
