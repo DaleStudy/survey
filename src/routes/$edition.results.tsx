@@ -51,18 +51,17 @@ function ResultsPage() {
 }
 
 
-// 집단별 보기 선택. 주소(?by=)에 남겨 그 상태 그대로 공유할 수 있게 한다.
-function BreakdownPicker({ breakdowns, active }: { breakdowns: Breakdown[]; active?: string }) {
-  const options = [{ id: undefined, label: '전체' }, ...breakdowns.map((b) => ({ id: b.id, label: b.label }))]
-  // 옆으로 넘기는 좁은 화면에서 고른 기준이 가려지지 않게 그 버튼까지 넘겨 둔다. 페이지는 움직이지 않는다.
+// 옆으로 넘기는 한 줄(.r-strip). 주제 탭과 나눠 보기가 함께 쓴다.
+function useStrip(active?: string) {
+  // 옆으로 넘기는 좁은 화면에서 고른 것이 가려지지 않게 거기까지 넘겨 둔다. 페이지는 움직이지 않는다.
   // 흐린 가장자리(--fade-size, RESULTS_CSS)에 걸리지 않게 그만큼 띄운다.
   const strip = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = strip.current
-    const on = el?.querySelector<HTMLElement>('[aria-current="page"]')
+    const on = el?.querySelector<HTMLElement>('[aria-current]')
     if (el && on) el.scrollLeft += on.getBoundingClientRect().left - el.getBoundingClientRect().left - FADE_PX
   }, [active])
-  // 스크롤 기반 애니메이션이 없는 브라우저에서는 양 끝 버튼이 다 보이는지 지켜보고 흐림을 켠다
+  // 스크롤 기반 애니메이션이 없는 브라우저에서는 양 끝 항목이 다 보이는지 지켜보고 흐림을 켠다
   useEffect(() => {
     const el = strip.current
     const [first, last] = [el?.firstElementChild, el?.lastElementChild]
@@ -71,13 +70,20 @@ function BreakdownPicker({ breakdowns, active }: { breakdowns: Breakdown[]; acti
       (entries) => {
         for (const { target, intersectionRatio } of entries) el.classList.toggle(target === first ? 'more-start' : 'more-end', intersectionRatio < 1)
       },
-      // rootMargin: 소수점 너비 때문에 끝 버튼이 1px 모자라 보이지 않는 것으로 잡히지 않게 한다
+      // rootMargin: 소수점 너비 때문에 끝 항목이 1px 모자라 보이지 않는 것으로 잡히지 않게 한다
       { root: el, threshold: 1, rootMargin: '1px' },
     )
     observer.observe(first)
     observer.observe(last)
     return () => observer.disconnect()
   }, [])
+  return strip
+}
+
+// 집단별 보기 선택. 주소(?by=)에 남겨 그 상태 그대로 공유할 수 있게 한다.
+function BreakdownPicker({ breakdowns, active }: { breakdowns: Breakdown[]; active?: string }) {
+  const options = [{ id: undefined, label: '전체' }, ...breakdowns.map((b) => ({ id: b.id, label: b.label }))]
+  const strip = useStrip(active)
   return (
     <nav aria-label="집단별로 보기" style={{ display: 'flex', gap: 'var(--spacing-12)', alignItems: 'center', minWidth: 0, maxWidth: '100%' }}>
       <Text size="sm" weight="bold" className="r-by-label">
@@ -148,30 +154,41 @@ function useActiveSection(ids: string[]) {
 // 나눠 보기 줄 양 끝의 흐림 너비
 const FADE_PX = 32
 
-// 목차는 넓은 화면에서 왼쪽에 둔다(.r-toc). 좁으면 위에 붙는 막대의 버튼으로 바꾸고, 누르면 화면 아래에서 올라온다(.r-sheet).
+// 목차는 넓은 화면에서 왼쪽에 두고(.r-toc), 좁으면 위에 붙어 옆으로 넘기는 탭 줄로 바꾼다(.r-tabs).
+// 탭처럼 보여도 주제를 숨기지 않고 그 자리로 옮겨 간다. 숨기면 인사이트와 공유 링크가 가리키는 차트를 찾을 수 없다.
+// 나눠 보기(.r-by)는 주제별 차트에만 쓰이므로 그 묶음(.r-topics) 안에서만 위에 붙는다.
 const RESULTS_CSS = `
-.r-bar { display: flex; flex-wrap: wrap; gap: var(--spacing-12); align-items: center; justify-content: space-between; max-width: 1120px; margin: 0 auto; padding: var(--spacing-12) 24px; box-sizing: border-box; }
-.r-toc { flex: 1 1 200px; max-width: 240px; position: sticky; top: 88px; display: flex; flex-direction: column; gap: 2px; }
+.r-toc { flex: 1 1 200px; max-width: 240px; position: sticky; top: 24px; display: flex; flex-direction: column; gap: 2px; }
 .r-toc-link { display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 12px; border-radius: var(--radii-md); color: inherit; text-decoration: none; }
 .r-toc-link:hover { background: var(--colors-bg-neutral-hover); }
 .r-toc-link[aria-current='true'] { background: var(--colors-bg-brand-hover); color: var(--colors-fg-brand); font-weight: 700; }
 .r-toc-no { margin-right: 8px; font-size: 0.8125rem; font-weight: 700; color: var(--colors-fg-brand); font-variant-numeric: tabular-nums; }
 .r-toc-count { font-size: 0.8125rem; font-weight: 500; color: var(--colors-fg-neutral-placeholder); }
 .r-toc-rule { margin: 8px 12px; border-top: 1px solid var(--colors-bg-neutral-hover); }
+.r-tabs { display: none; position: sticky; top: 0; z-index: 2; padding: 0 12px; border-block: 1px solid var(--colors-bg-neutral-hover); background: var(--colors-app-bg); }
+.r-tab { display: inline-flex; flex: none; align-items: center; min-height: 48px; padding: 0 12px; box-sizing: border-box; border-block: 2px solid transparent; color: inherit; font-size: 0.9375rem; text-decoration: none; white-space: nowrap; }
+.r-tab[aria-current='true'] { border-bottom-color: var(--colors-bg-solid-brand); color: var(--colors-fg-brand); font-weight: 700; }
+.r-tab:focus-visible { outline: 2px solid var(--colors-border-brand-focus); outline-offset: -2px; }
+.r-topics { display: flex; flex-direction: column; gap: 40px; }
+.r-topics > section + section { margin-top: 16px; }
+.r-by { position: sticky; top: 0; z-index: 1; display: flex; gap: var(--spacing-12); align-items: center; justify-content: space-between; padding: var(--spacing-12) 0; border-bottom: 1px solid var(--colors-bg-neutral-hover); background: var(--colors-app-bg); }
+.r-by-label { flex: none; }
+.r-body { border-top: 1px solid var(--colors-bg-neutral-hover); }
+/* 목차로 옮겨 갔을 때 위에 붙는 줄에 제목이 가리지 않게 한다. 주제 묶음에서는 나눠 보기까지 붙어 있다. */
+.r-anchor { scroll-margin-top: 24px; }
+.r-topics .r-anchor { scroll-margin-top: 96px; }
 /* 목차 링크로 옮겨 간 섹션은 키보드 초점을 받지만(tabIndex -1), 마우스로 누른 경우에는 테두리를 그리지 않는다 */
 .r-anchor:focus:not(:focus-visible) { outline: none; }
-.r-sheet { inset: auto 0 0; box-sizing: border-box; width: 100%; max-width: none; max-height: 80svh; margin: 0; padding: var(--spacing-20) var(--spacing-12) calc(var(--spacing-20) + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 20px 20px 0 0; background: var(--colors-app-bg); color: var(--colors-fg-neutral); }
-.r-sheet::backdrop { background: rgb(0 0 0 / 0.4); }
-.r-sheet .r-toc-link { min-height: 44px; }
-.r-sheet-button { display: inline-flex; gap: var(--spacing-8); align-items: center; min-height: 44px; padding: 0 var(--spacing-12); border: 1px solid var(--colors-border-neutral-active); border-radius: var(--radii-md); background: var(--colors-app-bg); color: inherit; font: inherit; font-size: 0.875rem; cursor: pointer; }
-.r-sheet-button:focus-visible { outline: 2px solid var(--colors-border-brand-focus); outline-offset: 2px; }
-@media (max-width: 860px) { .r-toc { display: none; } .r-sheet:popover-open { display: flex; flex-direction: column; gap: 2px; } }
-@media (min-width: 861px) { .r-sheet, .r-sheet-button { display: none; } }
+@media (max-width: 860px) {
+  .r-toc { display: none; }
+  .r-tabs { display: block; }
+  .r-body { border-top: 0; }
+  .r-anchor { scroll-margin-top: 73px; }
+  .r-topics .r-anchor { scroll-margin-top: 126px; }
+  .r-by { top: 50px; margin: 0 -24px; padding: var(--spacing-8) 24px; }
+}
 /* 휴대폰에서는 기준 네 개가 한 줄에 다 보이게 앞의 글자를 뺀다. 화면 낭독기에는 nav 이름이 남는다 */
-.r-by-label { flex: none; }
 @media (max-width: 480px) { .r-by-label { display: none; } }
-/* 휴대폰에서는 두 줄이 되므로 여백을 줄여 본문을 덜 가린다 */
-@media (max-width: 600px) { .r-bar { gap: var(--spacing-8); padding-block: var(--spacing-8); } .r-sheet-button { flex: 1 1 100%; } }
 @property --fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .r-strip {
@@ -191,12 +208,12 @@ const RESULTS_CSS = `
 @keyframes r-fade-start { to { --fade-start: var(--fade-size); } }
 @keyframes r-fade-end { from { --fade-end: var(--fade-size); } }
 /* 강제 색상 모드는 배경과 그림자를 지워서 고른 기준이 보이지 않는다. 테두리로 남긴다. */
-@media (forced-colors: active) { .r-strip a[aria-current='page'] { outline: 2px solid CanvasText; outline-offset: -2px; } }
+@media (forced-colors: active) { .r-strip a[aria-current] { outline: 2px solid CanvasText; outline-offset: -2px; } }
 `
 
 type TocItem = { id: string; label: string; no?: string; count?: number }
 
-// 목차 링크. 묶음 사이에는 줄을 긋는다. 왼쪽 목차와 좁은 화면의 목차가 함께 쓴다.
+// 왼쪽 목차의 링크. 묶음 사이에는 줄을 긋는다.
 function TocLinks({ items, active }: { items: TocItem[][]; active: string }) {
   return items
     .filter((group) => group.length > 0)
@@ -216,24 +233,19 @@ function TocLinks({ items, active }: { items: TocItem[][]; active: string }) {
     ))
 }
 
-// 좁은 화면의 목차. 버튼에 지금 보는 주제를 적고, 바깥을 누르거나 Esc 를 누르면 브라우저가 닫는다(popover).
-function TocSheet({ items, active }: { items: TocItem[][]; active: string }) {
-  const sheet = useRef<HTMLElement>(null)
+// 좁은 화면의 목차. 지금 보는 주제가 보이도록 줄이 따라 움직인다.
+function TocTabs({ items, active }: { items: TocItem[][]; active: string }) {
+  const strip = useStrip(active)
   return (
-    <>
-      <button type="button" className="r-sheet-button" popoverTarget="toc-sheet">
-        <Icon name="menu" size="sm" />
-        <b>목차</b>
-        {items.flat().find((t) => t.id === active)?.label}
-        <Icon name="chevronDown" size="sm" style={{ marginLeft: 'auto' }} />
-      </button>
-      <nav ref={sheet} id="toc-sheet" popover="auto" aria-label="목차" className="r-sheet" onClick={(e) => (e.target as Element).closest('a') && sheet.current?.hidePopover()}>
-        <Text size="sm" weight="bold" muted style={{ padding: '0 12px 8px' }}>
-          목차
-        </Text>
-        <TocLinks items={items} active={active} />
-      </nav>
-    </>
+    <nav aria-label="목차" className="r-tabs">
+      <div ref={strip} className="r-strip">
+        {items.flat().map((t) => (
+          <a key={t.id} href={`#${t.id}`} className="r-tab" aria-current={active === t.id ? 'true' : undefined}>
+            {t.label}
+          </a>
+        ))}
+      </div>
+    </nav>
   )
 }
 
@@ -328,91 +340,92 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
           </dl>
         </section>
 
-        <div style={{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--colors-app-bg)', borderTop: rule, borderBottom: rule }}>
-          <div className="r-bar">
-            <TocSheet items={toc} active={active} />
-            <BreakdownPicker breakdowns={breakdowns} active={breakdown?.id} />
-            {result.sample && <Tag tone="warning">예시 데이터</Tag>}
-          </div>
-        </div>
+        <TocTabs items={toc} active={active} />
 
-        <div style={{ ...wrap, paddingTop: 48, paddingBottom: 96, display: 'flex', flexWrap: 'wrap', gap: 48, alignItems: 'flex-start' }}>
-          <nav aria-label="목차" className="r-toc">
-            <Text size="sm" weight="bold" muted style={{ padding: '0 12px 8px' }}>
-              목차
-            </Text>
-            <TocLinks items={toc} active={active} />
-          </nav>
-
-          <div style={{ flex: '999 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 56 }}>
-            {highlights.length > 0 && <Highlights highlights={highlights} result={result} />}
-            {canCompare && (
-              <section id="me" aria-labelledby="me-title" tabIndex={-1} className="r-anchor" style={{ scrollMarginTop: 120, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
-                <SectionTitle id="me-title" icon="user">
-                  나와 비교하기
-                </SectionTitle>
-                <div style={{ padding: 'clamp(16px, 4vw, 28px)', borderRadius: 'var(--radii-lg)', border: '1px solid var(--colors-bg-neutral-hover)' }}>
-                  <MyPosition result={result} />
-                </div>
-              </section>
-            )}
-            {breakdown?.note && (
-              <div role="note" style={{ display: 'flex', gap: 'var(--spacing-8)', alignItems: 'center', padding: '12px 16px', borderRadius: 'var(--radii-md)', background: 'var(--colors-bg-neutral-hover)' }}>
-                <Icon name="info" size="sm" />
-                <Text size="sm">{breakdown.note}</Text>
-              </div>
-            )}
-            {sections.map(([sectionId, section]) => (
-              <section key={sectionId} id={sectionId} aria-labelledby={`${sectionId}-title`} tabIndex={-1} className="r-anchor" style={{ scrollMarginTop: 120, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
-                <SectionTitle id={`${sectionId}-title`} icon={sectionIcon(sectionId)}>
-                  {section}
-                </SectionTitle>
-                {questions
-                  .filter((q) => q.sectionId === sectionId)
-                  .map((q) => (
-                    <QuestionResult key={q.id} q={q} breakdown={breakdown} edition={result.edition} />
-                  ))}
-              </section>
-            ))}
-
-            {comparisons.length > 0 && (
-              <section id="compare" aria-labelledby="compare-title" tabIndex={-1} className="r-anchor" style={{ scrollMarginTop: 120, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
-                <SectionTitle id="compare-title" icon="chartBar">
-                  문항 비교
-                </SectionTitle>
-                {comparisons.map((view) => (
-                  <ComparisonResult key={view.comparison.id} view={view} breakdown={breakdown} edition={result.edition} />
-                ))}
-              </section>
-            )}
-
-
-            <section
-              id="method"
-              aria-labelledby="method-title"
-              tabIndex={-1}
-              className="r-anchor"
-              style={{
-                scrollMarginTop: 120,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 10,
-                padding: 28,
-                borderRadius: 'var(--radii-lg)',
-                background: 'var(--colors-bg-brand)',
-                border: '1px solid var(--colors-bg-brand-active)',
-              }}
-            >
-              <Heading level={2} size={5} id="method-title">
-                어떻게 조사했나요
-              </Heading>
-              {/* 오차 범위는 무작위 표본을 전제로 한 값이라 스스로 참여한 설문에는 적지 않는다(AAPOR 공개 기준) */}
-              <Text style={{ lineHeight: 1.75 }}>
-                온라인 익명 설문이에요. {fieldwork && `${fieldwork} `}
-                자발적으로 참여한 {result.total.toLocaleString()}명의 응답을 집계했어요. 결과는 응답자들의 경험을 보여 주며, 한국 개발자 전체를 대표하지는 않아요.
-                이름, 이메일, 로그인 정보는 수집하지 않았고 만 14세 이상만 참여했어요. 응답자가 적은 집단은 누군지 짐작할 수 없게 나눠 보기에서 숨겼어요.
+        <div className="r-body">
+          <div style={{ ...wrap, paddingTop: 48, paddingBottom: 96, display: 'flex', flexWrap: 'wrap', gap: 48, alignItems: 'flex-start' }}>
+            <nav aria-label="목차" className="r-toc">
+              <Text size="sm" weight="bold" muted style={{ padding: '0 12px 8px' }}>
+                목차
               </Text>
-            </section>
+              <TocLinks items={toc} active={active} />
+            </nav>
+
+            <div style={{ flex: '999 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 56 }}>
+              {highlights.length > 0 && <Highlights highlights={highlights} result={result} />}
+              {canCompare && (
+                <section id="me" aria-labelledby="me-title" tabIndex={-1} className="r-anchor" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
+                  <SectionTitle id="me-title" icon="user">
+                    나와 비교하기
+                  </SectionTitle>
+                  <div style={{ padding: 'clamp(16px, 4vw, 28px)', borderRadius: 'var(--radii-lg)', border: '1px solid var(--colors-bg-neutral-hover)' }}>
+                    <MyPosition result={result} />
+                  </div>
+                </section>
+              )}
+              <div className="r-topics">
+                <div className="r-by">
+                  <BreakdownPicker breakdowns={breakdowns} active={breakdown?.id} />
+                  {result.sample && <Tag tone="warning">예시 데이터</Tag>}
+                </div>
+                {breakdown?.note && (
+                  <div role="note" style={{ display: 'flex', gap: 'var(--spacing-8)', alignItems: 'center', padding: '12px 16px', borderRadius: 'var(--radii-md)', background: 'var(--colors-bg-neutral-hover)' }}>
+                    <Icon name="info" size="sm" />
+                    <Text size="sm">{breakdown.note}</Text>
+                  </div>
+                )}
+                {sections.map(([sectionId, section]) => (
+                  <section key={sectionId} id={sectionId} aria-labelledby={`${sectionId}-title`} tabIndex={-1} className="r-anchor" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
+                    <SectionTitle id={`${sectionId}-title`} icon={sectionIcon(sectionId)}>
+                      {section}
+                    </SectionTitle>
+                    {questions
+                      .filter((q) => q.sectionId === sectionId)
+                      .map((q) => (
+                        <QuestionResult key={q.id} q={q} breakdown={breakdown} edition={result.edition} />
+                      ))}
+                  </section>
+                ))}
+              </div>
+
+              {comparisons.length > 0 && (
+                <section id="compare" aria-labelledby="compare-title" tabIndex={-1} className="r-anchor" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
+                  <SectionTitle id="compare-title" icon="chartBar">
+                    문항 비교
+                  </SectionTitle>
+                  {comparisons.map((view) => (
+                    <ComparisonResult key={view.comparison.id} view={view} breakdown={breakdown} edition={result.edition} />
+                  ))}
+                </section>
+              )}
+
+
+              <section
+                id="method"
+                aria-labelledby="method-title"
+                tabIndex={-1}
+                className="r-anchor"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 10,
+                  padding: 28,
+                  borderRadius: 'var(--radii-lg)',
+                  background: 'var(--colors-bg-brand)',
+                  border: '1px solid var(--colors-bg-brand-active)',
+                }}
+              >
+                <Heading level={2} size={5} id="method-title">
+                  어떻게 조사했나요
+                </Heading>
+                {/* 오차 범위는 무작위 표본을 전제로 한 값이라 스스로 참여한 설문에는 적지 않는다(AAPOR 공개 기준) */}
+                <Text style={{ lineHeight: 1.75 }}>
+                  온라인 익명 설문이에요. {fieldwork && `${fieldwork} `}
+                  자발적으로 참여한 {result.total.toLocaleString()}명의 응답을 집계했어요. 결과는 응답자들의 경험을 보여 주며, 한국 개발자 전체를 대표하지는 않아요.
+                  이름, 이메일, 로그인 정보는 수집하지 않았고 만 14세 이상만 참여했어요. 응답자가 적은 집단은 누군지 짐작할 수 없게 나눠 보기에서 숨겼어요.
+                </Text>
+              </section>
+            </div>
           </div>
         </div>
       </main>
@@ -545,7 +558,7 @@ function Highlights({ highlights, result }: { highlights: Highlight[]; result: R
     if (li && list.current) list.current.scrollTo({ left: li.offsetLeft - list.current.offsetLeft - 24, behavior })
   }
   return (
-    <section id="highlights" aria-labelledby="highlights-title" tabIndex={-1} className="r-anchor" style={{ scrollMarginTop: 120, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
+    <section id="highlights" aria-labelledby="highlights-title" tabIndex={-1} className="r-anchor" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
       <style>{HIGHLIGHTS_CSS}</style>
       <SectionTitle id="highlights-title" icon="sparkles">
         핵심 인사이트
