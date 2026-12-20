@@ -1,7 +1,7 @@
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { Heading, Icon, Tag, Text } from 'daleui'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { findEdition, shortTitle } from '@/editions'
+import { findEdition, resultsTitle } from '@/editions'
 import { RESULTS_IMAGE, ctaLink, eyebrow, gradientText, heroFrame, heroImage, heroTitle } from '@/lib/brand'
 import { SITE_URL, ogImage } from '@/lib/og'
 import { koDate } from '@/lib/date'
@@ -27,9 +27,9 @@ export const Route = createFileRoute('/$edition/results')({
     const edition = findEdition(params.edition)
     if (!edition) throw notFound()
     const entry = publishedResult(params.edition)
-    if (entry) return { kind: 'result' as const, title: shortTitle(edition), result: await entry.load() }
+    if (entry) return { kind: 'result' as const, title: resultsTitle(edition), result: await entry.load() }
     if (!edition.survey || !edition.resultsAt) throw notFound()
-    return { kind: 'upcoming' as const, title: shortTitle(edition), edition: { ...edition, resultsAt: edition.resultsAt } }
+    return { kind: 'upcoming' as const, title: resultsTitle(edition), edition: { ...edition, resultsAt: edition.resultsAt } }
   },
   head: ({ loaderData, params }) => {
     if (!loaderData) return { meta: [{ title: '결과' }] }
@@ -62,7 +62,7 @@ function describe(result: ResultSet): string {
 
 function ResultsPage() {
   const data = Route.useLoaderData()
-  return data.kind === 'result' ? <Results title={data.title} result={data.result} /> : <UpcomingResults edition={data.edition} />
+  return data.kind === 'result' ? <Results result={data.result} /> : <UpcomingResults edition={data.edition} />
 }
 
 
@@ -267,7 +267,7 @@ function TocTabs({ items, active }: { items: TocItem[][]; active: string }) {
   )
 }
 
-function Results({ title, result }: { title: string; result: ResultSet }) {
+function Results({ result }: { result: ResultSet }) {
   const { by } = Route.useSearch()
   const breakdowns = useMemo(() => shownBreakdowns(result), [result])
   const breakdown = breakdowns.find((b) => b.id === by)
@@ -320,10 +320,10 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
           </Link>
           {/* 넓은 화면은 제목 옆에 그림을 두고, 좁으면 그림이 버튼 아래로 내려간다 */}
           <div style={{ width: '100%', display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-32) var(--spacing-40)', alignItems: 'center' }}>
-            <div style={{ flex: '1 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)', alignItems: 'flex-start' }}>
+            <div style={{ flex: '0 1 530px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)', alignItems: 'flex-start' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)' }}>
-                <p style={eyebrow}>{title} 결과</p>
-                <Heading level={1} wordBreak="cjk" style={headline ? { ...heroTitle, fontSize: 'clamp(1.5rem, 8vw - 0.1rem, 3.25rem)' } : heroTitle}>
+                <p style={eyebrow}>{result.edition.slice(0, 4)} 설문 결과</p>
+                <Heading level={1} wordBreak="cjk" style={headline ? { ...heroTitle, fontSize: 'clamp(1.5rem, 8vw - 0.1rem, 3rem)' } : heroTitle}>
                   {headline ? (
                     <>
                       {headline.who} 10명 중 <span style={{ ...gradientText, whiteSpace: 'nowrap' }}>단 {headline.outOfTen}명만</span>
@@ -356,7 +356,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
             </div>
             {/* 첫 화면에서 가장 큰 그림이라 먼저 받는다(LCP) */}
             <figure style={{ ...heroFrame, flex: '1 1 400px', minWidth: 0 }}>
-              <img src={headline?.image.src ?? RESULTS_IMAGE} alt={headline?.image.alt ?? ''} width={1200} height={630} fetchPriority="high" style={heroImage} />
+              <img src={headline?.image.full ?? RESULTS_IMAGE} alt={headline?.image.alt ?? ''} width={1200} height={headline ? 800 : 630} fetchPriority="high" style={heroImage} />
             </figure>
           </div>
         </section>
@@ -400,7 +400,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
                     <SectionTitle id={`${sectionId}-title`} icon={sectionIcon(sectionId)}>
                       {section}
                     </SectionTitle>
-                    <TopicCards questions={questions.filter((q) => q.sectionId === sectionId)} lead={LEADS[result.edition]?.[sectionId]} breakdown={breakdown} edition={result.edition} total={result.total} />
+                    <TopicCards questions={questions.filter((q) => q.sectionId === sectionId)} lead={LEADS[result.edition]?.[sectionId]} breakdown={breakdown} edition={result.edition} />
                   </section>
                 ))}
               </div>
@@ -439,6 +439,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
                 <Text style={{ lineHeight: 1.75 }}>
                   온라인 익명 설문이에요. {fieldwork && `${fieldwork} `}
                   자발적으로 참여한 {result.total.toLocaleString()}명의 응답을 집계했어요. 결과는 응답자들의 경험을 보여 주며, 한국 개발자 전체를 대표하지는 않아요.
+                  해당하는 사람에게만 물은 문항도 있어서, 비율은 문항마다 답한 사람을 기준으로 계산했어요.
                   이름, 이메일, 로그인 정보는 수집하지 않았고 만 14세 이상만 참여했어요. 응답자가 적은 집단은 누군지 짐작할 수 없게 나눠 보기에서 숨겼어요.
                 </Text>
               </section>
@@ -469,14 +470,14 @@ const optionOf = (result: ResultSet, ref: OptionRef) => result.questions.find((q
 
 // 주제의 대표 문항을 크게 먼저 두고 나머지는 두 줄로 놓는다. 문항이 모두 같은 크기면 긴 페이지에서 어디를 볼지 알기 어렵다.
 // 접지는 않는다. 접으면 공유 링크와 페이지 안 찾기로 닿을 수 없고 덜 읽힌다.
-function TopicCards({ questions, lead, breakdown, edition, total }: { questions: QuestionStat[]; lead?: { question: string; figure: string }; breakdown?: Breakdown; edition: string; total: number }) {
+function TopicCards({ questions, lead, breakdown, edition }: { questions: QuestionStat[]; lead?: { question: string; figure: string }; breakdown?: Breakdown; edition: string }) {
   const first = questions.find((q) => q.id === lead?.question)
   const rest = questions.filter((q) => q !== first)
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)' }}>
-      {first && <QuestionResult q={first} breakdown={breakdown} edition={edition} figure={lead?.figure} total={total} />}
+      {first && <QuestionResult q={first} breakdown={breakdown} edition={edition} figure={lead?.figure} />}
       {rest.map((q) => (
-        <QuestionResult key={q.id} q={q} breakdown={breakdown} edition={edition} total={total} />
+        <QuestionResult key={q.id} q={q} breakdown={breakdown} edition={edition} />
       ))}
     </div>
   )

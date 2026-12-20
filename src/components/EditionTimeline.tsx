@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { Icon, Tag } from 'daleui'
-import { EDITIONS, isClosed, shortTitle } from '@/editions'
+import { EDITIONS, isClosed } from '@/editions'
 import { koDate } from '@/lib/date'
 import { publishedResult } from '@/results'
 
@@ -37,7 +37,8 @@ export function EditionTimeline() {
               params={{ edition: e.id }}
               style={{ fontSize: '1.25rem', lineHeight: 1.4, fontWeight: 700, color: 'var(--colors-fg-neutral-active)', textDecoration: 'none' }}
             >
-              {shortTitle(e)}
+              {/* 누가 하는지는 홈에 이미 있어서 짧게 쓴다 */}
+              {e.title.replace('달레 스터디 ', '')}
             </Link>
             <span style={{ fontSize: '0.9375rem' }}>{[period, status].filter(Boolean).join(' · ')}</span>
           </li>

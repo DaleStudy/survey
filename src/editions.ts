@@ -62,8 +62,8 @@ export function doneKey(edition: Edition, now: Date = new Date()): string {
   return `survey-${edition.id}-${isBeta(edition, now) ? 'beta' : 'open'}-done`
 }
 
-// 홈 타임라인과 결과 화면에 쓰는 짧은 이름. 누가 하는지는 같은 화면의 다른 곳에 있다.
-export const shortTitle = (edition: Edition) => edition.title.replace('달레 스터디 ', '')
+// 결과 화면과 공유 미리보기에 쓰는 이름. 처음 보는 사람에게는 누가 했는지보다 누구의 이야기인지를 먼저 알린다.
+export const resultsTitle = (edition: Edition) => edition.title.replace('달레 스터디', '한국')
 
 // 결과 공개일(resultsAt, 한국 시간 0시)이 지났는지. 집계를 미리 머지해 두어도 화면에는 이때부터 나온다.
 // 공개일이 없으면(예시 회차) 바로 보인다.

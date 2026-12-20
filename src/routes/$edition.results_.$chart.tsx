@@ -3,7 +3,7 @@ import { Icon, Text } from 'daleui'
 import { ComparisonResult, QuestionResult } from '@/components/ResultCards'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
-import { findEdition, shortTitle } from '@/editions'
+import { findEdition, resultsTitle } from '@/editions'
 import { SITE_URL, ogImage } from '@/lib/og'
 import { publishedResult } from '@/results'
 import { sharedCharts } from '@/results/share'
@@ -16,7 +16,7 @@ export const Route = createFileRoute('/$edition/results_/$chart')({
     const result = await publishedResult(params.edition)?.load()
     const chart = result && sharedCharts(result).find((c) => c.id === params.chart)
     if (!edition || !chart) throw notFound()
-    return { editionTitle: shortTitle(edition), edition: edition.id, chart }
+    return { editionTitle: resultsTitle(edition), edition: edition.id, chart }
   },
   head: ({ loaderData }) => {
     if (!loaderData) return {}

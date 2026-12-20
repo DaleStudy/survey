@@ -40,6 +40,9 @@ const SCENES: Record<string, string> = {
     'Six diverse Korean developers of different ages and genders (women and men, from twenties to fifties) standing together in a friendly row, some with laptops, one with a small cute robot, a few speech-bubble shapes with check marks above them, welcoming mood.',
 }
 
+// 자르지 않은 그림(1200×800)도 <slug>-full.jpg 로 두는 것. 결과 첫 화면에 크게 쓴다.
+const FULL = new Set(['results-2026'])
+
 const [out, ...only] = process.argv.slice(2)
 if (!out) throw new Error('usage: bun scripts/type-images.ts <출력 폴더> [slug...]')
 const key = process.env.OPENAI_API_KEY
@@ -62,6 +65,7 @@ await Promise.all(
       await Bun.write(raw, Buffer.from(body.data[0].b64_json, 'base64'))
       await $`sips --cropToHeightWidth 806 1536 ${raw} --out ${out}/${slug}-crop.png`.quiet()
       await $`sips -z 630 1200 -s format jpeg -s formatOptions 82 ${out}/${slug}-crop.png --out public/types/${slug}.jpg`.quiet()
+      if (FULL.has(slug)) await $`sips -z 800 1200 -s format jpeg -s formatOptions 82 ${raw} --out public/types/${slug}-full.jpg`.quiet()
       console.log(`${slug}: ok`)
     }),
 )

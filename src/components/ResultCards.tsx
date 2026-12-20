@@ -17,12 +17,11 @@ const percent = (share: number) => `${Math.round(share * 100)}%`
 // 문항 카드. 질문이 제목이고 요약은 그 아래에 작게 둔다. 요약은 전체 응답 기준이라 집단별로 나눠 볼 때는 나오지 않는다.
 // 카드는 한 줄에 하나씩 놓고, 넓은 화면에서는 글과 차트를 나란히 놓는다. 나눠 볼 때는 글이 짧고 차트가 넓어서 위아래로 놓는다. figure 를 주면 주제의 대표 문항으로 보고 큰 숫자와 옅은 바탕을 더한다.
 // 전체 응답의 차트는 선택지와 비율을 글자로 다 적으므로 표를 붙이지 않는다. 구간을 묶어 그린 문항만 원래 구간을 표로 보여 준다.
-// total 을 주면 모두가 답한 문항은 인원을 적지 않는다. 전체 인원은 페이지 머리에 있고, 일부만 답한 문항만 기준이 달라 인원이 필요하다.
-export function QuestionResult({ q, breakdown, edition, figure, total }: { q: QuestionStat; breakdown?: Breakdown; edition: string; figure?: string; total?: number }) {
+// 답한 사람 수는 카드마다 적지 않는다. 비율의 기준은 결과 화면의 "어떻게 조사했나요"에 한 번 적는다.
+export function QuestionResult({ q, breakdown, edition, figure }: { q: QuestionStat; breakdown?: Breakdown; edition: string; figure?: string }) {
   const groups = breakdown?.questions[q.id]
   const summary = groups ? undefined : summarize(edition, q.id, [q])
   const note = [
-    q.answered !== total && `${q.answered.toLocaleString()}명이 답했어요.`,
     q.mean !== undefined && !groups && `평균은 5점 만점에 ${q.mean.toFixed(1)}점이에요.`,
     q.type === 'multi' && `여러 개 고를 수 있어서 합이 ${q.answered < FEW_ANSWERED ? '답한 사람 수' : '100%'}를 넘어요.`,
     q.answered < FEW_ANSWERED ? '응답자 수가 적어 비율 대신 인원으로 보여 줘요.' : q.answered < MIN_GROUP && '응답자 수가 적어 소수의 응답에 따라 비율이 크게 달라질 수 있어요.',
@@ -173,11 +172,11 @@ export function ComparisonResult({ view, breakdown, edition }: { view: Compariso
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
         <CardTitle>{comparison.title}</CardTitle>
         {summary && <SummaryText>{summary.text}</SummaryText>}
-        <Text size="sm" muted>
-          {series.map((s) => `${s.name} ${s.q.answered.toLocaleString()}명`).join(' · ')}이 답했어요.
-          {comparison.note && ` ${comparison.note}`}
-          {breakdown && ' 집단별로 나누지 않은 전체 응답이에요.'}
-        </Text>
+        {(comparison.note || breakdown) && (
+          <Text size="sm" muted>
+            {[comparison.note, breakdown && '집단별로 나누지 않은 전체 응답이에요.'].filter(Boolean).join(' ')}
+          </Text>
+        )}
       </div>
       <CompareChart view={view} />
       <CardFooter share={<ChartShareButton edition={edition} id={`compare-${comparison.id}`} title={comparison.title} />}>

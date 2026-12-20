@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Heading, Icon, Tag, Text } from 'daleui'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
-import { type Edition, isClosed, shortTitle } from '@/editions'
+import { type Edition, isClosed, resultsTitle } from '@/editions'
 import { ctaLink } from '@/lib/brand'
 import { koDate } from '@/lib/date'
 import { sectionIcon } from '@/questions/sectionIcons'
@@ -51,7 +51,7 @@ export function UpcomingResults({ edition: e }: { edition: Edition & { resultsAt
           <div style={{ flex: '1 1 480px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)', alignItems: 'flex-start' }}>
             <Tag tone="brand">{koDate(e.resultsAt)} 공개</Tag>
             <Heading level={1} wordBreak="cjk" style={{ fontSize: 'clamp(2rem, 2.5vw + 1.25rem, 3rem)', fontWeight: 800, letterSpacing: '-0.03em' }}>
-              {shortTitle(e)} 결과
+              {resultsTitle(e)} 결과
             </Heading>
             <Text size="lg" style={{ maxWidth: 600, lineHeight: 1.7 }}>
               {open
@@ -182,7 +182,7 @@ export function UpcomingResults({ edition: e }: { edition: Edition & { resultsAt
                 읽을 때 알아 두세요
               </Heading>
               <Text style={{ lineHeight: 1.75 }}>
-                스스로 참여한 분들의 답이라서 한국 개발자 전체를 그대로 대표하지는 않아요. 결과 화면에는 문항마다 몇 명이 답했는지 함께 적어요.
+                스스로 참여한 분들의 답이라서 한국 개발자 전체를 그대로 대표하지는 않아요. 해당하는 사람에게만 묻는 문항도 있어서, 비율은 문항마다 답한 사람을 기준으로 계산해요.
               </Text>
             </div>
           </div>

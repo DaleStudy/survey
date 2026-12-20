@@ -5,10 +5,11 @@ import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
 import { EDITIONS, openEditions } from '@/editions'
 import { publishedResult } from '@/results'
+import { BRAND_SOFT, LIKERT } from '@/lib/chartColors'
 import { koDate } from '@/lib/date'
 import { ctaLink, eyebrow, gradientBanner, gradientText, heroBelow, heroImage, heroTitle, sectionTitle } from '@/lib/brand'
 import { ogImage } from '@/lib/og'
-import { GLOBAL, KOREA } from '@/lib/stackOverflow'
+import { ANSWERED, COUNTRIES, KOREA } from '@/lib/stackOverflow'
 
 const TITLE = '달레 스터디 개발자 설문조사'
 const DESCRIPTION =
@@ -39,6 +40,20 @@ const section: React.CSSProperties = { ...wrap, padding: '96px 24px', display: '
 const rule = '1px solid var(--colors-bg-neutral-hover)'
 const brandRule = '1px solid var(--colors-bg-brand-active)'
 
+// 다른 나라(보라)와 가장 뚜렷하게 갈리는 주황
+const KOREA_FILL = LIKERT[0]
+
+const REASONS = [
+  {
+    title: '한국 개발자를 꾸준히 조사하는 곳이 없어요',
+    body: '몇 번 시도는 있었지만 대부분 한두 번에 그쳤고, 가장 컸던 설문도 2023년을 끝으로 멈췄어요. 그래서 한국 개발자가 쓰는 기술이나 업계 동향을 파악하기가 어려워졌어요.',
+  },
+  {
+    title: '한국 소프트웨어 개발 현실에 맞는 질문을 해요',
+    body: 'SI와 SM, 원청과 하청 구조, 파견 근무, 신입 공채, 원화 연봉처럼 글로벌 설문조사에서는 묻지 않는 것들이에요. 연공서열 중심의 조직 문화, OECD에서 손꼽히게 긴 근무 시간처럼 한국 개발자가 일하는 환경도 함께 살펴봐요.',
+  },
+]
+
 const PROMISES: { icon: IconName; title: string; body: string }[] = [
   { icon: 'eyeOff', title: '익명으로 답해요', body: '이름, 이메일, 로그인 정보를 수집하지 않아요. 연봉처럼 답하기 망설여지는 질문은 건너뛰어도 돼요.' },
   { icon: 'globe', title: '결과는 모두 공개해요', body: '응답이 마감되면 결과를 누구나 볼 수 있게 공개하고, 분석한 인사이트도 함께 나눠요.' },
@@ -50,7 +65,6 @@ function Landing() {
   const open = openEditions()[0]
   // 응답을 받는 회차가 없으면 가장 최근에 공개한 결과로 안내한다
   const latest = EDITIONS.find((e) => publishedResult(e.id))
-  const share = KOREA / GLOBAL
   return (
     <div style={{ background: 'var(--colors-app-bg)', color: 'var(--colors-fg-neutral)' }}>
       <SiteHeader />
@@ -113,57 +127,75 @@ function Landing() {
       </section>
 
       <section id="why" aria-labelledby="why-title" style={{ borderTop: rule }}>
-        <div style={{ ...section, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))', alignItems: 'center' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)' }}>
-            <p style={eyebrow}>이 설문을 하는 이유</p>
-            <Heading level={2} wordBreak="cjk" id="why-title" style={sectionTitle}>
-              Stack Overflow 설문 응답자 {GLOBAL.toLocaleString()}명 중 한국 개발자는 {KOREA}명이었어요
-            </Heading>
-            <Text size="lg" style={{ lineHeight: 1.7 }}>
-              글로벌 설문으로는 한국 개발자를 알 수 없어요. 그래서 SI·SM, 원청과 하청, 신입 공채, 원화 연봉처럼 한국에서 일하는 현실을 직접 묻기로 했어요.
-            </Text>
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 'var(--spacing-20)',
-              padding: 36,
-              borderRadius: 'var(--radii-lg)',
-              background: 'var(--colors-bg-brand)',
-              border: brandRule,
-            }}
-          >
-            <p style={{ margin: 0, fontSize: '0.9375rem', fontWeight: 600 }}>Stack Overflow 2025 설문조사 응답자</p>
-            <p style={{ margin: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 'var(--spacing-12)' }}>
-              <span style={{ fontSize: '5rem', lineHeight: 1, fontWeight: 800, letterSpacing: '-0.04em', color: 'var(--colors-fg-brand)' }}>
-                {KOREA}
-                <span style={{ fontSize: '2.25rem' }}>명</span>
-              </span>
-              <span style={{ fontSize: '1.25rem' }}>/ {GLOBAL.toLocaleString()}명</span>
-            </p>
-            <div role="img" aria-label={`전체 응답자 가운데 한국 개발자는 ${(share * 100).toFixed(1)}%`} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
-              <div style={{ height: 12, borderRadius: 'var(--radii-full)', background: 'var(--colors-bg-brand-active)', overflow: 'hidden' }}>
-                {/* 실제 비율로는 보이지 않을 만큼 가늘어서 최소 폭을 둔다 */}
-                <div style={{ width: `${share * 100}%`, minWidth: 6, height: 12, borderRadius: 'var(--radii-full)', background: 'var(--colors-bg-solid-brand)' }} />
-              </div>
-              <div aria-hidden="true" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
-                <b style={{ color: 'var(--colors-fg-brand)' }}>한국 {(share * 100).toFixed(1)}%</b>
-                <span>전체 응답자</span>
-              </div>
+        <div style={section}>
+          {/* 넓은 화면은 그림을 왼쪽에 두고, 좁아서 쌓이면 제목이 먼저 나온다 */}
+          <div style={{ display: 'flex', flexFlow: 'row-reverse wrap', gap: 'var(--spacing-48)', alignItems: 'center' }}>
+            <div style={{ flex: '1 1 420px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)' }}>
+              <p style={eyebrow}>이 설문을 하는 이유</p>
+              <Heading level={2} wordBreak="cjk" id="why-title" style={sectionTitle}>
+                Stack Overflow 설문에서 나라를 밝힌 {ANSWERED.toLocaleString()}명 중 한국 개발자는 {KOREA}명이었어요
+              </Heading>
+              <Text size="lg" style={{ lineHeight: 1.7 }}>
+                글로벌 설문으로는 한국 개발자를 알 수 없어요.
+              </Text>
+            </div>
+            <div
+              style={{
+                flex: '1 1 420px',
+                minWidth: 0,
+                boxSizing: 'border-box',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 'var(--spacing-20)',
+                padding: 36,
+                borderRadius: 'var(--radii-lg)',
+                background: 'var(--colors-bg-brand)',
+                border: brandRule,
+              }}
+            >
+              <p style={{ margin: 0, fontSize: '0.9375rem', fontWeight: 600 }}>Stack Overflow 2025 설문조사에서 나라를 밝힌 개발자</p>
+              <p style={{ margin: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 'var(--spacing-12)' }}>
+                <span style={{ fontSize: '5rem', lineHeight: 1, fontWeight: 800, letterSpacing: '-0.04em', color: KOREA_FILL }}>
+                  {KOREA}
+                  <span style={{ fontSize: '2.25rem' }}>명</span>
+                </span>
+                <span style={{ fontSize: '1.25rem' }}>/ {ANSWERED.toLocaleString()}명</span>
+              </p>
+              <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)' }}>
+                {COUNTRIES.map((c) => {
+                  const korea = c.name === '한국'
+                  return (
+                    <li key={c.name} style={{ display: 'grid', gridTemplateColumns: '3.25rem minmax(0, 1fr)', gap: 'var(--spacing-12)', alignItems: 'center', fontSize: '0.9375rem', fontWeight: korea ? 700 : 400, color: korea ? 'var(--colors-fg-neutral-active)' : undefined }}>
+                      <span>{c.name}</span>
+                      <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                        {/* 가장 긴 막대 옆에도 숫자가 들어가게 그 자리를 빼고 길이를 잡는다. 한국은 실제 비율로는 보이지 않을 만큼 가늘어서 최소 폭을 둔다 */}
+                        <span aria-hidden="true" style={{ flex: 'none', width: `calc((100% - 3.5rem) * ${c.percent / COUNTRIES[0].percent})`, minWidth: 5, height: 16, borderRadius: 3, background: korea ? KOREA_FILL : BRAND_SOFT }} />
+                        <span style={{ fontVariantNumeric: 'tabular-nums' }}>{c.percent.toFixed(1)}%</span>
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
             </div>
           </div>
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))', gap: 'var(--spacing-20)' }}>
+            {REASONS.map((r) => (
+              <li key={r.title} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)', padding: 28, borderRadius: 'var(--radii-lg)', border: rule }}>
+                <Heading level={3} size={5} wordBreak="cjk">
+                  {r.title}
+                </Heading>
+                <Text style={{ lineHeight: 1.7, textWrap: 'pretty' }}>{r.body}</Text>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
       <section id="promise" aria-labelledby="promise-title" style={{ background: 'var(--colors-bg-brand)', borderTop: brandRule, borderBottom: brandRule }}>
         <div style={section}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)', maxWidth: 720 }}>
-            <p style={eyebrow}>약속</p>
-            <Heading level={2} wordBreak="cjk" id="promise-title" style={sectionTitle}>
-              커뮤니티 설문조사라서 안심할 수 있어요
-            </Heading>
-          </div>
+          <Heading level={2} wordBreak="cjk" id="promise-title" style={sectionTitle}>
+            커뮤니티 설문조사라서 안심할 수 있어요
+          </Heading>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 'var(--spacing-20)' }}>
             {PROMISES.map((p) => (
               <li

@@ -93,12 +93,13 @@ function Bars({ items }: { items: Item[] }) {
     <>
       <ul style={{ ...list, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {(more && !open ? items.slice(0, BARS) : items).map((r) => (
-          <li key={r.key} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-            <span style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--spacing-12)', fontSize: '0.9375rem', lineHeight: 1.4, ...ink(r.strong) }}>
-              <span>{r.label}</span>
+          <li key={r.key} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span style={{ fontSize: '0.9375rem', lineHeight: 1.4, ...ink(r.strong) }}>{r.label}</span>
+            {/* 숫자를 막대 끝에 붙인다. 100%여도 숫자가 들어가게 그 자리(3.5rem)를 빼고 막대 길이를 잡는다 */}
+            <span style={{ display: 'flex', gap: r.share > 0 ? 8 : 0, alignItems: 'center', fontSize: '0.9375rem', lineHeight: 1.2, ...ink(r.strong) }}>
+              <span aria-hidden="true" style={{ flex: 'none', width: `calc((100% - 3.5rem) * ${r.share})`, minWidth: r.share > 0 ? 2 : 0, height: 14, borderRadius: 3, background: r.fill }} />
               <span style={number}>{r.text}</span>
             </span>
-            <span aria-hidden="true" style={{ width: `${r.share * 100}%`, minWidth: r.share > 0 ? 2 : 0, height: 12, borderRadius: 3, background: r.fill }} />
           </li>
         ))}
       </ul>
