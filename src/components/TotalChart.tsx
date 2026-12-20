@@ -6,7 +6,7 @@ import { COLUMNS, DIVERGING, PAINS, columnBands, displayOptions, isResidual } fr
 
 // 전체 응답의 차트. 문항마다 값이 한 벌뿐이라 축과 눈금 없이 이름과 비율을 막대에 바로 붙인다. 집단별로 견줄 때는 ResultChart 를 쓴다.
 // 모양은 문항의 성격으로 정한다: 척도와 방향이 있는 문항은 한 줄에 쌓고, 숫자 구간은 세로 막대, 전체를 몇 조각으로 나누는 문항은 와플, 나머지는 가로 막대다.
-// strong 은 카드 제목이 말하는 선택지다. 그것만 진하게 칠해서 제목과 차트를 바로 잇는다.
+// strong 은 요약의 첫 문장이 말하는 선택지다. 그것만 진하게 칠해서 요약과 차트를 바로 잇는다.
 
 const percent = (share: number) => `${Math.round(share * 100)}%`
 
@@ -72,7 +72,7 @@ export function TotalChart({ q, strong }: { q: QuestionStat; strong: Set<string>
 
   const options = displayOptions(q)
   if (q.type === 'single' && options.length <= WAFFLE_MAX && !few) {
-    // 제목이 말하는 선택지부터 색을 줘서 늘 보라가 되게 한다. 칸의 순서는 바꾸지 않는다.
+    // 요약이 말하는 선택지부터 색을 줘서 늘 보라가 되게 한다. 칸의 순서는 바꾸지 않는다.
     const colored = options.filter((o) => !isResidual(o.code)).sort((a, b) => Number(strong.has(b.code)) - Number(strong.has(a.code)))
     const fill = new Map(colored.map((o, i) => [o.code, CATEGORICAL[i]]))
     return <Waffle items={options.map((o) => ({ key: o.code, label: o.label, share: o.share, text: value(o.count), fill: fill.get(o.code) ?? RESIDUAL_FILL, strong: strong.has(o.code) }))} />

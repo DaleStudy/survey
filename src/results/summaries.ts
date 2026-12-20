@@ -1,6 +1,6 @@
 import type { QuestionStat } from './aggregate'
 
-// 차트 카드의 제목과 그 아래 문장이 되는 한두 문장 요약. 첫 문장이 제목이고, 첫 문장에 나온 선택지를 차트에서 진하게 칠한다. 집계를 보고 사람이 쓴다. 키는 공유 차트 id(src/results/share.ts)와 같다.
+// 차트 카드의 질문 아래에 두는 한두 문장 요약. 첫 문장에 나온 선택지를 차트에서 진하게 칠한다. 집계를 보고 사람이 쓴다. 키는 공유 차트 id(src/results/share.ts)와 같다.
 // 숫자는 적지 않고 선택지 코드로 자리만 둔다. 집계에서 채우므로 차트와 어긋나지 않는다.
 //   {a} 비율, {a+b} 합친 비율(하나만 고르는 문항에서만), {#a} 인원, {n} 답한 사람 수, {문항:a} 문항 비교에서 다른 문항의 값
 // 30명보다 적게 답한 문항은 비율 대신 인원으로 쓰고, 10명보다 적으면 요약하지 않는다.
@@ -98,21 +98,18 @@ export function fillSlots(template: string, questions: QuestionStat[]): string {
   })
 }
 
-// 제목(첫 문장, 마침표 없이), 이어지는 문장, 제목에 나온 선택지 코드
+// strong 은 첫 문장에 나온 선택지 코드
 export interface Summary {
-  title: string
-  detail?: string
+  text: string
   strong: Set<string>
 }
 
 export function summarize(edition: string, id: string, questions: QuestionStat[]): Summary | undefined {
   const template = SUMMARIES[edition]?.[id]
   if (!template) return undefined
-  const end = template.indexOf('요. ')
-  const [first, rest] = end < 0 ? [template, undefined] : [template.slice(0, end + 2), template.slice(end + 3)]
+  const [first] = template.split('요. ')
   return {
-    title: fillSlots(first, questions).replace(/\.$/, ''),
-    detail: rest && fillSlots(rest, questions),
+    text: fillSlots(template, questions),
     strong: new Set([...first.matchAll(SLOT)].flatMap(([, , , , codes]) => codes?.split('+') ?? [])),
   }
 }

@@ -14,8 +14,8 @@ import { fillSlots, summarize } from '@/results/summaries'
 
 const percent = (share: number) => `${Math.round(share * 100)}%`
 
-// 문항 카드. 요약의 첫 문장이 제목이고 질문은 그 위에 작게 둔다. 요약은 전체 응답 기준이라 집단별로 나눠 볼 때와 요약이 없는 문항은 질문이 제목이다.
-// 카드는 한 줄에 하나씩 놓고, 넓은 화면에서는 글과 차트를 나란히 놓는다. figure 를 주면 주제의 대표 문항으로 보고 큰 숫자와 옅은 바탕을 더한다.
+// 문항 카드. 질문이 제목이고 요약은 그 아래에 작게 둔다. 요약은 전체 응답 기준이라 집단별로 나눠 볼 때는 나오지 않는다.
+// 카드는 한 줄에 하나씩 놓고, 넓은 화면에서는 글과 차트를 나란히 놓는다. 나눠 볼 때는 글이 짧고 차트가 넓어서 위아래로 놓는다. figure 를 주면 주제의 대표 문항으로 보고 큰 숫자와 옅은 바탕을 더한다.
 // 전체 응답의 차트는 선택지와 비율을 글자로 다 적으므로 표를 붙이지 않는다. 구간을 묶어 그린 문항만 원래 구간을 표로 보여 준다.
 // total 을 주면 모두가 답한 문항은 인원을 적지 않는다. 전체 인원은 페이지 머리에 있고, 일부만 답한 문항만 기준이 달라 인원이 필요하다.
 export function QuestionResult({ q, breakdown, edition, figure, total }: { q: QuestionStat; breakdown?: Breakdown; edition: string; figure?: string; total?: number }) {
@@ -44,19 +44,21 @@ export function QuestionResult({ q, breakdown, edition, figure, total }: { q: Qu
   }
   return (
     <article id={q.id} style={{ ...card, ...(figure && summary && { background: 'var(--colors-bg-brand)', borderColor: 'var(--colors-bg-brand-active)' }) }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
-        {summary && <Question text={q.label} />}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)' }}>
+        <CardTitle>{q.label}</CardTitle>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-20) var(--spacing-40)' }}>
-          <div style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
-            <CardTitle title={summary?.title ?? q.label} figure={figure && summary && fillSlots(figure, [q])} />
-            {summary?.detail && <Text style={{ lineHeight: 1.7, textWrap: 'pretty' }}>{keepTogether(summary.detail)}</Text>}
-            {note && (
-              <Text size="sm" muted style={{ textWrap: 'pretty' }}>
-                {note}
-              </Text>
-            )}
-          </div>
-          <div style={{ flex: '2 1 380px', minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 'var(--spacing-12)' }}>
+          {(summary || note) && (
+            <div style={{ flex: groups ? '1 1 100%' : '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
+              {figure && summary && <BigPercent>{fillSlots(figure, [q])}</BigPercent>}
+              {summary && <SummaryText>{summary.text}</SummaryText>}
+              {note && (
+                <Text size="sm" muted style={{ textWrap: 'pretty' }}>
+                  {keepTogether(note)}
+                </Text>
+              )}
+            </div>
+          )}
+          <div style={{ flex: groups ? '1 1 100%' : '2 1 380px', minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 'var(--spacing-12)' }}>
             {breakdown && groups ? <ResultChart q={q} breakdown={breakdown} groups={groups} /> : <TotalChart q={q} strong={summary?.strong ?? topOption(q)} />}
           </div>
         </div>
@@ -117,31 +119,17 @@ function topOption(q: QuestionStat): Set<string> {
   return new Set(options.filter((o) => o.count === top).map((o) => o.code))
 }
 
-// 질문과 결론. 결론이 있으면 그것이 제목이고 질문은 위에 작게 둔다. 대표 문항은 그 사이에 비율을 크게 적는다.
-// 요약이 제목이 되면 질문은 카드 맨 위에 한 줄로 따로 둔다. 글과 차트를 나란히 놓아도 카드 폭을 다 써서 줄이 잘 바뀌지 않는다.
-// 답처럼 굵은 제목과 헷갈리지 않게 질문은 Q 를 붙여 보라색으로 쓴다.
-function Question({ text, asked = true }: { text: string; asked?: boolean }) {
+// 카드의 제목은 질문이다. 글과 차트를 나란히 놓는 카드에서도 카드 폭을 다 쓴다.
+function CardTitle({ children }: { children: string }) {
   return (
-    <p style={{ margin: 0, display: 'flex', gap: 8, fontSize: '0.9375rem', lineHeight: 1.5, fontWeight: 600, color: 'var(--colors-fg-brand)', textWrap: 'balance' }}>
-      {asked && (
-        <span aria-hidden="true" style={{ flex: 'none', fontWeight: 800 }}>
-          Q.
-        </span>
-      )}
-      <span>{text}</span>
-    </p>
+    <Heading level={3} size={5} wordBreak="cjk" style={{ fontSize: '1.1875rem', lineHeight: 1.45, fontWeight: 700, textWrap: 'balance' }}>
+      {keepTogether(children)}
+    </Heading>
   )
 }
 
-function CardTitle({ title, figure }: { title: string; figure?: string }) {
-  return (
-    <>
-      {figure && <BigPercent>{figure}</BigPercent>}
-      <Heading level={3} size={5} wordBreak="cjk" style={{ fontSize: figure ? '1.375rem' : '1.1875rem', lineHeight: 1.45, fontWeight: 700, textWrap: 'balance' }}>
-        {keepTogether(title)}
-      </Heading>
-    </>
-  )
+function SummaryText({ children }: { children: string }) {
+  return <Text style={{ fontSize: '0.9375rem', lineHeight: 1.65, textWrap: 'pretty' }}>{keepTogether(children)}</Text>
 }
 
 // 카드 아래 줄: 펼치면 나오는 표(있을 때만)와 공유 버튼
@@ -183,9 +171,8 @@ export function ComparisonResult({ view, breakdown, edition }: { view: Compariso
   return (
     <article id={`compare-${comparison.id}`} style={card}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
-        {summary && <Question text={comparison.title} asked={false} />}
-        <CardTitle title={summary?.title ?? comparison.title} />
-        {summary?.detail && <Text style={{ lineHeight: 1.7, textWrap: 'pretty' }}>{keepTogether(summary.detail)}</Text>}
+        <CardTitle>{comparison.title}</CardTitle>
+        {summary && <SummaryText>{summary.text}</SummaryText>}
         <Text size="sm" muted>
           {series.map((s) => `${s.name} ${s.q.answered.toLocaleString()}명`).join(' · ')}이 답했어요.
           {comparison.note && ` ${comparison.note}`}

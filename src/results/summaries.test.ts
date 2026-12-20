@@ -18,10 +18,10 @@ describe('차트 요약', () => {
     test(`${edition}: 빈칸이 모두 채워지고 두 문장을 넘지 않는다`, async () => {
       for (const c of await load()) {
         if (!summaries[c.id]) continue
-        const { title, detail } = summarize(edition, c.id, questionsOf(c))!
-        expect(`${title} ${detail}`).not.toMatch(/[{}]|NaN/)
-        expect(title).toMatch(/요$/)
-        if (detail) expect(detail.match(/요\./g)).toHaveLength(1)
+        const { text } = summarize(edition, c.id, questionsOf(c))!
+        expect(text).not.toMatch(/[{}]|NaN/)
+        expect(text).toMatch(/요\.$/)
+        expect(text.match(/요\./g)!.length).toBeLessThanOrEqual(2)
       }
     })
 
@@ -39,13 +39,13 @@ describe('차트 요약', () => {
   }
 
   for (const [edition, leads] of Object.entries(LEADS)) {
-    test(`${edition}: 자유 의견만 있는 주제를 빼고 주제마다 그 주제의 대표 문항이 있고, 큰 숫자는 제목에 나온 선택지다`, async () => {
+    test(`${edition}: 자유 의견만 있는 주제를 빼고 주제마다 그 주제의 대표 문항이 있고, 큰 숫자는 요약의 첫 문장에 나온다`, async () => {
       const questions = (await RESULTS[edition].load()).questions.filter((q) => q.type !== 'long')
       expect(Object.keys(leads).sort()).toEqual([...new Set(questions.map((q) => q.sectionId))].sort())
       for (const [section, { question, figure }] of Object.entries(leads)) {
         const q = questions.find((x) => x.id === question)!
         expect(q.sectionId).toBe(section)
-        expect(summarize(edition, question, [q])!.title).toContain(fillSlots(figure, [q]))
+        expect(summarize(edition, question, [q])!.text.split('요. ')[0]).toContain(fillSlots(figure, [q]))
       }
     })
   }
@@ -56,7 +56,7 @@ describe('차트 요약', () => {
     expect(fillSlots('{n} 중 {#a}, {a}, {a+b}, {q:b}', [q])).toBe('8명 중 3명, 38%, 63%, 25%')
     expect(() => fillSlots('{c}', [q])).toThrow()
     SUMMARIES.test = { q: '{a}가 골라요. 나머지는 {b}예요.' }
-    expect(summarize('test', 'q', [q])).toEqual({ title: '38%가 골라요', detail: '나머지는 25%예요.', strong: new Set(['a']) })
+    expect(summarize('test', 'q', [q])).toEqual({ text: '38%가 골라요. 나머지는 25%예요.', strong: new Set(['a']) })
     delete SUMMARIES.test
     expect(summarize('test', 'q', [q])).toBeUndefined()
   })
