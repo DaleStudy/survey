@@ -465,7 +465,7 @@ function SectionTitle({ id, icon, children }: { id: string; icon: React.Componen
   )
 }
 
-// 인사이트마다 근거 차트의 줄 몇 개를 작게 그리고(HighlightChart) 그 차트로 내려가는 링크를 단다.
+// 인사이트마다 근거 차트의 줄 몇 개를 작게 그린다(HighlightChart). 그래프 위의 질문이 그 차트로 내려가는 링크다.
 // 카드 id 가 공유 차트 id 와 같다. 넓은 화면은 두 줄로 펼치고, 좁은 화면은 옆으로 넘기는 카드로 바꾼다(HIGHLIGHTS_CSS).
 // 저절로 넘어가지는 않는다. 첫 장 말고는 잘 안 보이고, 화면 낭독기로 읽기도 어렵다.
 const HIGHLIGHTS_CSS = `
@@ -524,9 +524,12 @@ function Highlights({ highlights, result }: { highlights: Highlight[]; result: R
   useEffect(() => {
     const el = list.current
     if (!el) return
+    // 넓은 화면에서는 네 장이 다 보인다. 폭이 줄면 사라진 카드만 알려 오므로, 보이는 카드를 모아 두고 그중 첫 장을 고른다.
+    const seen = new Set<number>()
     const observer = new IntersectionObserver(
       (entries) => {
-        for (const e of entries) if (e.isIntersecting) setCurrent(Number((e.target as HTMLElement).dataset.index))
+        for (const e of entries) seen[e.isIntersecting ? 'add' : 'delete'](Number((e.target as HTMLElement).dataset.index))
+        if (seen.size) setCurrent(Math.min(...seen))
       },
       { root: el, threshold: 0.6 },
     )
@@ -547,24 +550,19 @@ function Highlights({ highlights, result }: { highlights: Highlight[]; result: R
       </SectionTitle>
       <ol ref={list} className="hl-list" aria-labelledby="highlights-title" tabIndex={scrollable ? 0 : undefined}>
         {highlights.map((h, i) => (
-          <li key={h.title} data-index={i} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)', padding: '24px 24px 8px', borderRadius: 'var(--radii-lg)', border: rule, background: 'var(--colors-app-bg)' }}>
+          <li key={h.title} data-index={i} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)', padding: 24, borderRadius: 'var(--radii-lg)', border: rule, background: 'var(--colors-app-bg)' }}>
             {/* 인사이트를 먼저 읽고 근거 막대를 본다 */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
               <Heading level={3} size={5} wordBreak="cjk" style={{ fontSize: '1.125rem', lineHeight: 1.5 }}>
                 <span style={{ color: 'var(--colors-fg-brand)', marginRight: 8 }}>{String(i + 1).padStart(2, '0')}</span>
                 {h.title}
               </Heading>
-              <Text style={{ lineHeight: 1.75 }}>{h.text}</Text>
+              {/* "90%였어요"가 % 뒤에서 나뉘지 않게 줄바꿈을 막는 글자(U+2060)를 끼운다 */}
+              <Text style={{ lineHeight: 1.75 }}>{h.text.replace(/%(?=[가-힣])/g, '%\u2060')}</Text>
             </div>
             {h.lead && <HighlightBar result={result} bar={h.lead} />}
             <HighlightChart result={result} chart={h.chart} />
             {h.follow && <HighlightBar result={result} bar={h.follow} />}
-            <a
-              href={`#${h.chart}`}
-              style={{ display: 'inline-flex', gap: 'var(--spacing-4)', alignItems: 'center', alignSelf: 'flex-start', marginTop: 'auto', minHeight: 44, color: 'var(--colors-fg-brand)', fontWeight: 600, textDecoration: 'none' }}
-            >
-              차트 보기 <Icon name="chevronRight" size="sm" />
-            </a>
           </li>
         ))}
       </ol>
