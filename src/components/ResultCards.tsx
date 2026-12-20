@@ -15,13 +15,13 @@ import { fillSlots, summarize } from '@/results/summaries'
 const percent = (share: number) => `${Math.round(share * 100)}%`
 
 // 문항 카드. 요약의 첫 문장이 제목이고 질문은 그 위에 작게 둔다. 요약은 전체 응답 기준이라 집단별로 나눠 볼 때와 요약이 없는 문항은 질문이 제목이다.
-// wide 는 한 줄을 다 쓰는 카드로, 넓은 화면에서 글과 차트를 나란히 놓는다. figure 를 주면 주제의 대표 문항으로 보고 큰 숫자와 옅은 바탕을 더한다.
-export function QuestionResult({ q, breakdown, edition, wide, figure }: { q: QuestionStat; breakdown?: Breakdown; edition: string; wide?: boolean; figure?: string }) {
+// 카드는 한 줄에 하나씩 놓고, 넓은 화면에서는 글과 차트를 나란히 놓는다. figure 를 주면 주제의 대표 문항으로 보고 큰 숫자와 옅은 바탕을 더한다.
+export function QuestionResult({ q, breakdown, edition, figure }: { q: QuestionStat; breakdown?: Breakdown; edition: string; figure?: string }) {
   const groups = breakdown?.questions[q.id]
   const summary = groups ? undefined : summarize(edition, q.id, [q])
   if (q.hidden) {
     return (
-      <article style={{ ...card, gridColumn: wide ? '1 / -1' : undefined, flexDirection: 'row', gap: 14, alignItems: 'flex-start', padding: '20px 24px', border: 0, background: 'var(--colors-bg-neutral-hover)' }}>
+      <article style={{ ...card, flexDirection: 'row', gap: 14, alignItems: 'flex-start', padding: '20px 24px', border: 0, background: 'var(--colors-bg-neutral-hover)' }}>
         <Icon name="eyeOff" size="sm" />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-4)' }}>
           <Heading level={3} size={5} wordBreak="cjk" style={{ fontSize: '1.0625rem', lineHeight: 1.5 }}>
@@ -33,9 +33,9 @@ export function QuestionResult({ q, breakdown, edition, wide, figure }: { q: Que
     )
   }
   return (
-    <article id={q.id} style={{ ...card, ...(wide && { gridColumn: '1 / -1' }), ...(figure && summary && { background: 'var(--colors-bg-brand)', borderColor: 'var(--colors-bg-brand-active)' }) }}>
+    <article id={q.id} style={{ ...card, ...(figure && summary && { background: 'var(--colors-bg-brand)', borderColor: 'var(--colors-bg-brand-active)' }) }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-20) var(--spacing-40)' }}>
-        <div style={{ flex: wide ? '1 1 240px' : '1 1 100%', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
+        <div style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
           <CardTitle question={q.label} title={summary?.title} figure={figure && summary && fillSlots(figure, [q])} />
           {summary?.detail && <Text style={{ lineHeight: 1.7 }}>{keepTogether(summary.detail)}</Text>}
           <Text size="sm" muted>
@@ -44,8 +44,8 @@ export function QuestionResult({ q, breakdown, edition, wide, figure }: { q: Que
             {q.answered < FEW_ANSWERED ? ' 응답자 수가 적어 비율 대신 인원으로 보여 줘요.' : q.answered < MIN_GROUP ? ' 응답자 수가 적어 소수의 응답에 따라 비율이 크게 달라질 수 있어요.' : ''}
           </Text>
         </div>
-        <div style={{ flex: wide ? '2 1 380px' : '1 1 100%', minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 'var(--spacing-12)' }}>
-          {breakdown && groups ? <ResultChart q={q} breakdown={breakdown} groups={groups} /> : <TotalChart q={q} strong={summary?.strong ?? topOption(q)} wide={wide} />}
+        <div style={{ flex: '2 1 380px', minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 'var(--spacing-12)' }}>
+          {breakdown && groups ? <ResultChart q={q} breakdown={breakdown} groups={groups} /> : <TotalChart q={q} strong={summary?.strong ?? topOption(q)} />}
         </div>
       </div>
       <CardFooter share={<ChartShareButton edition={edition} id={q.id} title={q.label} />}>
@@ -103,14 +103,14 @@ function topOption(q: QuestionStat): Set<string> {
 }
 
 // 질문과 결론. 결론이 있으면 그것이 제목이고 질문은 위에 작게 둔다. 대표 문항은 그 사이에 비율을 크게 적는다.
-// 요약이 제목이 되면 질문은 그 위로 올라간다. 답처럼 굵은 제목과 헷갈리지 않게 질문에는 Q 를 붙인다.
+// 요약이 제목이 되면 질문은 그 위로 올라간다. 답처럼 굵은 제목과 헷갈리지 않게 질문은 Q 를 붙여 보라색으로 쓴다.
 function CardTitle({ question, title, figure, asked = true }: { question: string; title?: string; figure?: string; asked?: boolean }) {
   return (
     <>
       {title && (
-        <p style={{ margin: 0, display: 'flex', gap: 8, fontSize: '0.9375rem', lineHeight: 1.5, fontWeight: 600, color: 'var(--colors-fg-neutral)' }}>
+        <p style={{ margin: 0, display: 'flex', gap: 8, fontSize: '0.9375rem', lineHeight: 1.5, fontWeight: 600, color: 'var(--colors-fg-brand)' }}>
           {asked && (
-            <span aria-hidden="true" style={{ flex: 'none', fontWeight: 800, color: 'var(--colors-fg-brand)' }}>
+            <span aria-hidden="true" style={{ flex: 'none', fontWeight: 800 }}>
               Q.
             </span>
           )}

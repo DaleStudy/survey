@@ -14,15 +14,14 @@ type Item = { key: string; label: string; share: number; text: string; fill: str
 
 // 와플로 그릴 문항: 한 전체를 몇 조각으로 나누는 단일 선택. 조각이 많으면 색이 모자라고, 답한 사람이 적으면 100칸이 과장이다.
 const WAFFLE_MAX = 6
-// 카드에 놓는 가로 막대 수. 넓은 카드는 더 놓는다. 하나만 남으면 그것까지 그린다.
+// 카드에 놓는 가로 막대 수. 하나만 남으면 그것까지 그린다.
 const BARS = 5
-const BARS_WIDE = 7
 // 쌓은 칸 안에 비율을 적는 최소 비율. 휴대폰 너비에서 "12%"가 들어갈 만큼이다.
 const INSIDE_MIN = 0.12
 // 쌓은 막대에 넣지 않은 선택지의 칸. 중립 칸과 같은 회색이라 빗금으로 가른다.
 const LEFT_OUT = `repeating-linear-gradient(135deg, ${RESIDUAL_FILL} 0 3px, transparent 3px 6px)`
 
-export function TotalChart({ q, strong, wide }: { q: QuestionStat; strong: Set<string>; wide?: boolean }) {
+export function TotalChart({ q, strong }: { q: QuestionStat; strong: Set<string> }) {
   const few = q.answered < FEW_ANSWERED
   const value = (count: number) => (few ? `${count.toLocaleString()}명` : percent(count / q.answered))
   const sum = (codes: string[]) => q.options.filter((o) => codes.includes(o.code)).reduce((n, o) => n + o.count, 0)
@@ -30,7 +29,6 @@ export function TotalChart({ q, strong, wide }: { q: QuestionStat; strong: Set<s
   if (q.type === 'scale') {
     return (
       <Stack
-        wide={wide}
         items={SCALE_POINTS.map((code, i) => {
           const name = code === '1' ? `1 ${q.scale?.min ?? ''}` : code === '5' ? `5 ${q.scale?.max ?? ''}` : code
           return { key: code, label: name, share: sum([code]) / q.answered, text: value(sum([code])), fill: LIKERT[i], onFill: LIKERT_TEXT[i] }
@@ -52,7 +50,6 @@ export function TotalChart({ q, strong, wide }: { q: QuestionStat; strong: Set<s
     const rest = q.options.filter((o) => !placed.has(o.code) && o.count > 0)
     return (
       <Stack
-        wide={wide}
         items={[
           ...bands.map((b) => ({ key: b.label, label: b.label, share: sum(b.codes) / q.answered, text: value(sum(b.codes)), fill: b.fill, onFill: b.onFill })),
           ...rest.map((o) => ({ key: o.code, label: o.label, share: o.count / q.answered, text: value(o.count), fill: LEFT_OUT })),
@@ -65,7 +62,6 @@ export function TotalChart({ q, strong, wide }: { q: QuestionStat; strong: Set<s
     const bands = columnBands(q)
     return (
       <Columns
-        wide={wide}
         items={bands.map((b) => {
           const on = b.codes.some((code) => strong.has(code))
           return { key: b.label, label: b.label, share: sum(b.codes) / q.answered, text: value(sum(b.codes)), fill: b.codes.every(isResidual) ? RESIDUAL_FILL : on ? BRAND : BRAND_SOFT, strong: on }
@@ -84,11 +80,10 @@ export function TotalChart({ q, strong, wide }: { q: QuestionStat; strong: Set<s
 
   const [on, off] = PAINS.has(q.id) ? [CATEGORICAL[1], LIKERT[1]] : [BRAND, BRAND_SOFT]
   const chosen = options.filter((o) => o.count > 0)
-  const limit = wide ? BARS_WIDE : BARS
-  const shown = chosen.length === limit + 1 ? chosen : chosen.slice(0, limit)
+  const shown = chosen.length === BARS + 1 ? chosen : chosen.slice(0, BARS)
   return (
     <>
-      <Bars wide={wide} items={shown.map((o) => ({ key: o.code, label: o.label, share: o.share, text: value(o.count), fill: isResidual(o.code) ? RESIDUAL_FILL : strong.has(o.code) ? on : off, strong: strong.has(o.code) }))} />
+      <Bars items={shown.map((o) => ({ key: o.code, label: o.label, share: o.share, text: value(o.count), fill: isResidual(o.code) ? RESIDUAL_FILL : strong.has(o.code) ? on : off, strong: strong.has(o.code) }))} />
       {chosen.length > shown.length && (
         <Text size="sm" muted>
           그 밖에 고른 선택지 {chosen.length - shown.length}개는 표에 있어요.
@@ -102,29 +97,29 @@ const list: React.CSSProperties = { listStyle: 'none', margin: 0, padding: 0 }
 const ink = (strong?: boolean): React.CSSProperties => ({ fontWeight: strong ? 700 : 400, color: strong ? 'var(--colors-fg-neutral-active)' : 'var(--colors-fg-neutral)' })
 const number: React.CSSProperties = { fontVariantNumeric: 'tabular-nums' }
 
-function Bars({ items, wide }: { items: Item[]; wide?: boolean }) {
+function Bars({ items }: { items: Item[] }) {
   return (
-    <ul style={{ ...list, display: 'flex', flexDirection: 'column', gap: wide ? 14 : 10 }}>
+    <ul style={{ ...list, display: 'flex', flexDirection: 'column', gap: 12 }}>
       {items.map((r) => (
         <li key={r.key} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
           <span style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--spacing-12)', fontSize: '0.9375rem', lineHeight: 1.4, ...ink(r.strong) }}>
             <span>{r.label}</span>
             <span style={number}>{r.text}</span>
           </span>
-          <span aria-hidden="true" style={{ width: `${r.share * 100}%`, minWidth: 2, height: wide ? 14 : 10, borderRadius: 3, background: r.fill }} />
+          <span aria-hidden="true" style={{ width: `${r.share * 100}%`, minWidth: 2, height: 12, borderRadius: 3, background: r.fill }} />
         </li>
       ))}
     </ul>
   )
 }
 
-function Columns({ items, wide }: { items: Item[]; wide?: boolean }) {
+function Columns({ items }: { items: Item[] }) {
   const top = Math.max(0.01, ...items.map((r) => r.share))
   return (
     <ol style={{ ...list, display: 'grid', gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`, gap: 'clamp(3px, 1%, 8px)' }}>
       {items.map((r) => (
         <li key={r.key} style={{ display: 'grid', gridTemplateRows: 'auto auto', gap: 6, textAlign: 'center' }}>
-          <span style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: 4, height: wide ? 210 : 150 }}>
+          <span style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: 4, height: 180 }}>
             <span style={{ fontSize: '0.875rem', lineHeight: 1.4, ...number, ...ink(r.strong) }}>{r.text}</span>
             {/* 글자 자리(26px)를 뺀 높이를 가장 큰 막대에 맞춘다 */}
             <span aria-hidden="true" style={{ height: `calc((100% - 26px) * ${r.share / top})`, minHeight: 2, flex: 'none', borderRadius: '5px 5px 0 0', background: r.fill }} />
@@ -157,10 +152,10 @@ function Waffle({ items }: { items: Item[] }) {
   )
 }
 
-function Stack({ items, wide }: { items: Item[]; wide?: boolean }) {
+function Stack({ items }: { items: Item[] }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)' }}>
-      <div aria-hidden="true" style={{ display: 'flex', gap: 2, height: wide ? 64 : 48, borderRadius: 6, overflow: 'hidden' }}>
+      <div aria-hidden="true" style={{ display: 'flex', gap: 2, height: 56, borderRadius: 6, overflow: 'hidden' }}>
         {items.map((r) => (
           <span key={r.key} style={{ flex: `${r.share * 100} 1 0px`, minWidth: 0, display: 'grid', placeItems: 'center', background: r.fill, color: r.onFill, fontSize: '0.8125rem', fontWeight: 700 }}>
             {r.share >= INSIDE_MIN && r.text}

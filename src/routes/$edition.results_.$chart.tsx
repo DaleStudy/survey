@@ -50,7 +50,7 @@ function ChartPage() {
           <Text size="sm" weight="semibold" style={{ color: 'var(--colors-fg-brand)' }}>
             {editionTitle} 결과
           </Text>
-          {chart.kind === 'question' ? <QuestionResult q={chart.q} edition={edition} wide /> : <ComparisonResult view={chart.view} edition={edition} />}
+          {chart.kind === 'question' ? <QuestionResult q={chart.q} edition={edition} /> : <ComparisonResult view={chart.view} edition={edition} />}
           <Link
             to="/$edition/results"
             params={{ edition }}

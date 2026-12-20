@@ -480,11 +480,10 @@ function TopicCards({ questions, lead, breakdown, edition }: { questions: Questi
   const first = questions.find((q) => q.id === lead?.question)
   const rest = questions.filter((q) => q !== first)
   return (
-    <div className="r-cards">
-      {first && <QuestionResult q={first} breakdown={breakdown} edition={edition} wide figure={lead?.figure} />}
-      {/* 홀수로 남는 마지막 카드는 한 줄을 다 써서 옆을 비우지 않는다 */}
-      {rest.map((q, i) => (
-        <QuestionResult key={q.id} q={q} breakdown={breakdown} edition={edition} wide={rest.length % 2 === 1 && i === rest.length - 1} />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)' }}>
+      {first && <QuestionResult q={first} breakdown={breakdown} edition={edition} figure={lead?.figure} />}
+      {rest.map((q) => (
+        <QuestionResult key={q.id} q={q} breakdown={breakdown} edition={edition} />
       ))}
     </div>
   )
