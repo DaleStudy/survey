@@ -60,7 +60,7 @@ function describe(result: ResultSet): string {
   const headline = HEADLINES[result.edition]
   const total = `한국 개발자 ${result.total.toLocaleString()}명`
   const lead = headline ? `${total} 중 ${optionOf(result, headline).count.toLocaleString()}명이 ${headline.text}.` : `${total}이 답했어요.`
-  return `${lead} 연봉부터 커리어 고민, AI 활용까지 차트로 보고 나와 비교해 보세요.`
+  return `${lead} 연봉부터 일하는 방식, AI 활용까지 차트로 보고 나와 비교해 보세요.`
 }
 
 function ResultsPage() {
@@ -475,7 +475,7 @@ const secondaryLink: React.CSSProperties = {
 
 const optionOf = (result: ResultSet, ref: OptionRef) => result.questions.find((q) => q.id === ref.question)!.options.find((o) => o.code === ref.option)!
 
-// 응답자마다 점 하나. 제목의 "126명 중 113명"이 얼마나 되는지 눈으로 보여 준다.
+// 응답자마다 점 하나. 제목의 "126명 중 63명"이 얼마나 되는지 눈으로 보여 준다.
 function Dots({ total, count, label }: { total: number; count: number; label: string }) {
   return (
     <figure style={{ width: '100%', margin: 'var(--spacing-8) 0 0', display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)' }}>

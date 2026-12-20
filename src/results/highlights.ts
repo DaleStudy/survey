@@ -8,10 +8,10 @@ export interface Highlight {
 
 export type OptionRef = { question: string; option: string }
 
-// 첫 화면의 제목. "126명 중 113명이" 다음에 text 가 이어지고, 응답자마다 점을 하나씩 찍어 count 만큼 칠한다. dots 는 칠한 점의 설명이다.
+// 첫 화면의 제목. "126명 중 63명이" 다음에 text 가 이어지고, 응답자마다 점을 하나씩 찍어 count 만큼 칠한다. dots 는 칠한 점의 설명이다.
 // 모든 응답자가 답한 문항만 쓸 수 있다. 없는 회차는 응답자 수만 적는다.
 export const HEADLINES: Record<string, OptionRef & { text: string; dots: string }> = {
-  '2026': { question: 'ai_frequency', option: 'daily', text: '매일 AI로 개발해요', dots: 'AI 코딩 도구를 매일 쓰는 사람' },
+  '2026': { question: 'career_concern', option: 'ai', text: 'AI가 바꿀 일자리를 고민해요', dots: '요즘 커리어에서 가장 큰 고민으로 AI가 바꿀 일자리를 꼽은 사람' },
 }
 
 // 회차 ID → 핵심 인사이트
@@ -29,9 +29,9 @@ export const HIGHLIGHTS: Record<string, Highlight[]> = {
       figure: { question: 'ai_upsides', option: 'speed' },
     },
     {
-      title: '절반이 AI가 바꿀 일자리를 고민해요',
-      text: '요즘 커리어 고민으로 50%가 AI가 바꿀 일자리를 꼽았어요. 앞으로 1년 안에 일 대부분을 AI에게 맡기고 감독하게 될 것 같다는 답도 55%였어요.',
-      figure: { question: 'career_concern', option: 'ai' },
+      title: '1년 안에 AI를 감독하게 될 것 같아요',
+      text: '앞으로 1년 동안 일 대부분을 AI에게 맡기고 감독하게 될 것 같다는 답이 55%였어요. AI가 내 일을 대신해서 일자리가 위태로워질 것 같다는 답은 26%였어요.',
+      figure: { question: 'ai_outlook', option: 'delegate' },
     },
     {
       title: 'Rust를 써 보고 싶어 해요',
