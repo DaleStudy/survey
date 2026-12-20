@@ -192,11 +192,6 @@ const RESULTS_CSS = `
 .r-by-label { flex: none; }
 .r-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--spacing-16); }
 .r-highlight { display: flex; flex-direction: column; gap: var(--spacing-12); padding: 24px; border: 1px solid var(--colors-bg-neutral-hover); border-radius: var(--radii-lg); }
-.r-dots { display: grid; grid-template-columns: repeat(48, minmax(0, 1fr)); gap: clamp(4px, 0.7vw, 8px); }
-.r-dots > span { aspect-ratio: 1; border-radius: 50%; }
-/* 강제 색상 모드는 배경색을 지워서 점이 사라진다 */
-@media (forced-colors: active) { .r-dots > span { forced-color-adjust: none; } }
-@media (max-width: 600px) { .r-dots { grid-template-columns: repeat(24, minmax(0, 1fr)); } }
 .r-body { border-top: 1px solid var(--colors-bg-neutral-hover); }
 /* 목차로 옮겨 갔을 때 위에 붙는 줄에 제목이 가리지 않게 한다. 주제 묶음에서는 나눠 보기까지 붙어 있다. */
 .r-anchor { scroll-margin-top: 24px; }
@@ -365,7 +360,11 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
               <img src={RESULTS_IMAGE} alt="" width={1200} height={630} fetchPriority="high" style={heroImage} />
             </figure>
           </div>
-          {headline && <Dots total={headline.answered} count={headline.count} who={headline.who} label={headline.dots} />}
+          {headline && (
+            <People colored={headline.outOfTen}>
+              {headline.who} {headline.answered.toLocaleString()}명 중 {headline.count.toLocaleString()}명이 {headline.answer} 답했어요.
+            </People>
+          )}
         </section>
 
         <TocTabs items={toc} active={active} />
@@ -474,17 +473,20 @@ const secondaryLink: React.CSSProperties = {
 
 const optionOf = (result: ResultSet, ref: OptionRef) => result.questions.find((q) => q.id === ref.question)!.options.find((o) => o.code === ref.option)!
 
-// 제목에서 말하는 집단의 응답자마다 점 하나. 제목의 비율이 얼마나 되는지 눈으로 보여 준다.
-function Dots({ total, count, who, label }: { total: number; count: number; who: string; label: string }) {
+// 제목의 "10명 중 몇 명"을 사람 10명으로 보여 준다. 실제 인원은 옆의 글로 적는다.
+function People({ colored, children }: { colored: number; children: React.ReactNode }) {
   return (
-    <figure style={{ width: '100%', margin: 'var(--spacing-8) 0 0', display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)' }}>
-      <div aria-hidden="true" className="r-dots">
-        {Array.from({ length: total }, (_, i) => (
-          <span key={i} style={{ background: i < count ? 'var(--colors-bg-solid-brand)' : 'var(--colors-bg-neutral-active)' }} />
+    <figure style={{ width: '100%', margin: 'var(--spacing-8) 0 0', display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-16) var(--spacing-32)', alignItems: 'center' }}>
+      <div aria-hidden="true" style={{ flex: '0 1 440px', display: 'grid', gridTemplateColumns: 'repeat(10, minmax(0, 1fr))', gap: 'clamp(6px, 1vw, 14px)' }}>
+        {Array.from({ length: 10 }, (_, i) => (
+          <svg key={i} viewBox="0 0 24 56" style={{ display: 'block', width: '100%', fill: i < colored ? 'var(--colors-bg-solid-brand)' : 'var(--colors-bg-neutral-active)' }}>
+            <circle cx="12" cy="7" r="6.5" />
+            <path d="M9 16h6a8 8 0 0 1 8 8v11a2.5 2.5 0 0 1-5 0v18a3 3 0 0 1-5.5 1.6h-1A3 3 0 0 1 6 53V35a2.5 2.5 0 0 1-5 0V24a8 8 0 0 1 8-8z" />
+          </svg>
         ))}
       </div>
-      <figcaption>
-        <Text size="sm">점 하나가 {who} 한 명이에요. 보라색 점은 {label} {count.toLocaleString()}명이에요.</Text>
+      <figcaption style={{ flex: '1 1 260px', minWidth: 0 }}>
+        <Text>{children}</Text>
       </figcaption>
     </figure>
   )

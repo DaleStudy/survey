@@ -10,9 +10,9 @@ export interface Highlight {
 
 export type OptionRef = { question: string; option: string }
 
-// 첫 화면의 제목. 한 집단이 한 선택지를 고른 비율을 "{who} 10명 중 1명만 {text}"로 적고, 그 집단의 응답자마다 점을 하나씩 찍어 고른 사람만 칠한다.
-// context 는 무엇을 물은 결과인지 알리는 제목 아래 문장이고, dots 는 칠한 점의 설명이다. 없는 회차는 응답자 수만 적는다.
-export const HEADLINES: Record<string, OptionRef & { by: string; group: string; who: string; text: string; context: string; dots: string }> = {
+// 첫 화면의 제목. 한 집단이 한 선택지를 고른 비율을 "{who} 10명 중 1명만 {text}"로 적고, 사람 그림 10개 중 그만큼만 칠한다.
+// context 는 무엇을 물은 결과인지 알리는 제목 아래 문장이고, answer 는 그림 옆에 실제 인원과 함께 적는 답이다. 없는 회차는 응답자 수만 적는다.
+export const HEADLINES: Record<string, OptionRef & { by: string; group: string; who: string; text: string; context: string; answer: string }> = {
   '2026': {
     question: 'next_workplace',
     option: 'stay',
@@ -21,7 +21,7 @@ export const HEADLINES: Record<string, OptionRef & { by: string; group: string; 
     who: '현업 개발자',
     text: '지금 회사에 남고 싶어요',
     context: '다음에 일하고 싶은 곳으로는 빅테크와 대기업을 더 많이 꼽았어요.',
-    dots: '지금 일하는 곳에 남고 싶다고 답한',
+    answer: '지금 일하는 곳에 남고 싶다고',
   },
 }
 
