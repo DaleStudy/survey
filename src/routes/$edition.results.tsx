@@ -3,7 +3,7 @@ import { Heading, Icon, Tag, Text } from 'daleui'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { findEdition } from '@/editions'
 import { ctaLink, eyebrow, gradientText, heroFrame, heroImage, heroTitle } from '@/lib/brand'
-import { ogImage } from '@/lib/og'
+import { SITE_URL, ogImage } from '@/lib/og'
 import { koDate } from '@/lib/date'
 import { keepTogether } from '@/lib/text'
 import { SiteFooter } from '@/components/SiteFooter'
@@ -34,17 +34,34 @@ export const Route = createFileRoute('/$edition/results')({
     if (!edition.survey || !edition.resultsAt) throw notFound()
     return { kind: 'upcoming' as const, title: edition.title, edition: { ...edition, resultsAt: edition.resultsAt } }
   },
-  head: ({ loaderData }) => ({
-    meta: loaderData
-      ? [
-          { title: `${loaderData.title} 결과` },
-          { property: 'og:title', content: `${loaderData.title} 결과` },
-          ...ogImage(RESULTS_IMAGE, '개발자들이 벽에 붙은 차트를 공개하며 함께 기뻐하는 그림'),
-        ]
-      : [{ title: '결과' }],
-  }),
+  head: ({ loaderData, params }) => {
+    if (!loaderData) return { meta: [{ title: '결과' }] }
+    const title = `${loaderData.title} 결과`
+    const description = loaderData.kind === 'result' ? describe(loaderData.result) : `${koDate(loaderData.edition.resultsAt)}에 공개해요. 한국 개발자의 일과 커리어를 물은 답을 누구나 볼 수 있어요.`
+    return {
+      meta: [
+        { title },
+        { name: 'description', content: description },
+        { property: 'og:title', content: title },
+        { property: 'og:description', content: description },
+        { property: 'og:url', content: `${SITE_URL}/${params.edition}/results` },
+        { property: 'og:type', content: 'website' },
+        { property: 'og:locale', content: 'ko_KR' },
+        { property: 'og:site_name', content: '달레 스터디 개발자 설문조사' },
+        ...ogImage(RESULTS_IMAGE, '개발자들이 벽에 붙은 차트를 공개하며 함께 기뻐하는 그림'),
+      ],
+    }
+  },
   component: ResultsPage,
 })
+
+// 공유 미리보기와 검색 결과에 나오는 설명. 첫 화면의 제목과 같은 문장으로 시작한다.
+function describe(result: ResultSet): string {
+  const headline = HEADLINES[result.edition]
+  const total = `한국 개발자 ${result.total.toLocaleString()}명`
+  const lead = headline ? `${total} 중 ${optionOf(result, headline).count.toLocaleString()}명이 ${headline.text}.` : `${total}이 답했어요.`
+  return `${lead} 연봉부터 커리어 고민, AI 활용까지 차트로 보고 나와 비교해 보세요.`
+}
 
 function ResultsPage() {
   const data = Route.useLoaderData()
