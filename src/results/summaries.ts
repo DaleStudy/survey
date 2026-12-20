@@ -1,6 +1,6 @@
 import type { QuestionStat } from './aggregate'
 
-// 차트마다 질문 아래에 두는 한두 문장 요약. 집계를 보고 사람이 쓴다. 키는 공유 차트 id(src/results/share.ts)와 같다.
+// 차트 카드의 제목과 그 아래 문장이 되는 한두 문장 요약. 첫 문장이 제목이고, 첫 문장에 나온 선택지를 차트에서 진하게 칠한다. 집계를 보고 사람이 쓴다. 키는 공유 차트 id(src/results/share.ts)와 같다.
 // 숫자는 적지 않고 선택지 코드로 자리만 둔다. 집계에서 채우므로 차트와 어긋나지 않는다.
 //   {a} 비율, {a+b} 합친 비율(하나만 고르는 문항에서만), {#a} 인원, {n} 답한 사람 수, {문항:a} 문항 비교에서 다른 문항의 값
 // 30명보다 적게 답한 문항은 비율 대신 인원으로 쓰고, 10명보다 적으면 요약하지 않는다.
@@ -68,19 +68,51 @@ export const SUMMARIES: Record<string, Record<string, string>> = {
   },
 }
 
+// 주제마다 크게 보여 주는 대표 문항과 그 숫자. 회차 ID → 섹션 id 순서다. 숫자는 요약과 같은 방식으로 집계에서 채운다.
+export const LEADS: Record<string, Record<string, { question: string; figure: string }>> = {
+  '2026': {
+    about: { question: 'experience', figure: '{1_2+3_5}' },
+    workplace: { question: 'work_mode', figure: '{onsite}' },
+    compensation: { question: 'salary_change', figure: '{up_10_plus+up_lt_10+up_lt_5+up_lt_3+up_lt_2}' },
+    career: { question: 'company_criteria', figure: '{pay}' },
+    growth: { question: 'growth_activities', figure: '{side_project}' },
+    tech: { question: 'main_language', figure: '{typescript}' },
+    ai: { question: 'ai_outlook', figure: '{delegate}' },
+  },
+}
+
 const SLOT = /\{(?:(n)|(#?)(?:(\w+):)?([\w+]+))\}/g
 
-// 요약의 빈칸을 집계로 채운다. 문항 비교는 questions 에 견주는 문항을 모두 넘긴다. 없는 선택지를 가리키면 오류다(summaries.test.ts).
-export function summarize(edition: string, id: string, questions: QuestionStat[]): string | undefined {
-  return SUMMARIES[edition]?.[id]?.replace(SLOT, (slot, total?: string, people?: string, question?: string, codes?: string) => {
+// 빈칸을 집계로 채운다. 문항 비교는 questions 에 견주는 문항을 모두 넘긴다. 없는 선택지를 가리키면 오류다(summaries.test.ts).
+export function fillSlots(template: string, questions: QuestionStat[]): string {
+  return template.replace(SLOT, (slot, total?: string, people?: string, question?: string, codes?: string) => {
     const q = question ? questions.find((x) => x.id === question) : questions[0]
-    if (!q) throw new Error(`${id}: ${slot} 의 문항이 없어요`)
+    if (!q) throw new Error(`${slot} 의 문항이 없어요`)
     if (total) return `${q.answered.toLocaleString()}명`
     const count = codes!.split('+').reduce((sum, code) => {
       const option = q.options.find((o) => o.code === code)
-      if (!option) throw new Error(`${id}: ${slot} 의 선택지가 없어요`)
+      if (!option) throw new Error(`${q.id}: ${slot} 의 선택지가 없어요`)
       return sum + option.count
     }, 0)
     return people ? `${count.toLocaleString()}명` : `${Math.round((count / q.answered) * 100)}%`
   })
+}
+
+// 제목(첫 문장, 마침표 없이), 이어지는 문장, 제목에 나온 선택지 코드
+export interface Summary {
+  title: string
+  detail?: string
+  strong: Set<string>
+}
+
+export function summarize(edition: string, id: string, questions: QuestionStat[]): Summary | undefined {
+  const template = SUMMARIES[edition]?.[id]
+  if (!template) return undefined
+  const end = template.indexOf('요. ')
+  const [first, rest] = end < 0 ? [template, undefined] : [template.slice(0, end + 2), template.slice(end + 3)]
+  return {
+    title: fillSlots(first, questions).replace(/\.$/, ''),
+    detail: rest && fillSlots(rest, questions),
+    strong: new Set([...first.matchAll(SLOT)].flatMap(([, , , , codes]) => codes?.split('+') ?? [])),
+  }
 }
