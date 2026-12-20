@@ -13,7 +13,8 @@ export const SUMMARIES: Record<string, Record<string, string>> = {
     major: '{cs}가 컴퓨터 관련 전공이에요. 다른 이공계는 {stem}, 인문·사회·상경은 {humanities}예요.',
     role: '백엔드({backend})와 풀스택({fullstack})이 가장 많고, 프론트엔드({frontend})가 그다음이에요.',
     age: '25~34세가 {25_29+30_34}로 대부분이에요. 35세 이상은 {35_39+40_44+45_plus}예요.',
-    region: '절반 남짓인 {seoul}가 서울에서 일해요. 해외에서 일하는 사람도 {abroad}예요.',
+    // 일하지 않는 사람은 사는 곳을 골랐다
+    region: '절반 남짓인 {seoul}가 서울에서 일하거나 지내요. 해외에서 일하거나 지내는 사람은 {abroad}예요.',
     // 일하는 곳
     employment_type: '{permanent}가 정규직이에요. 프리랜서, 창업, 계약직은 모두 합쳐 {freelance+founder+contract}예요.',
     company_type: '중소기업과 스타트업에서 일하는 사람이 {small+startup}로 절반을 넘어요. 대기업은 {large}예요.',
@@ -47,7 +48,7 @@ export const SUMMARIES: Record<string, Record<string, string>> = {
     main_language: 'TypeScript가 {typescript}로 가장 많아요. Java는 {java}, Python은 {python}예요.',
     want_language: 'Rust({rust})와 Python({python})을 가장 많이 골랐어요. TypeScript는 {typescript}예요.',
     backend_framework: 'Spring이 {spring}로 가장 많아요. Express와 FastAPI는 {express}씩이에요.',
-    frontend_framework: '{react}가 React를 써요. 프레임워크 없이 개발하는 사람은 {none}, Vue를 쓰는 사람은 {vue}예요.',
+    frontend_framework: '{react}가 React를 가장 많이 써요. 프레임워크 없이 개발하는 사람은 {none}, Vue를 가장 많이 쓰는 사람은 {vue}예요.',
     mobile_framework: '{n} 중 {#react_native}은 React Native로, {#ios_native}은 네이티브 iOS로 만들어요.',
     ai_work: '{n} 중 {#llm_app}이 LLM 앱이나 에이전트를 만들어요. 추론과 서빙 인프라를 맡은 사람은 {#serving}이에요.',
     // 올해의 주제 AI
