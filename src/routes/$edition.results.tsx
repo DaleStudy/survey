@@ -15,7 +15,7 @@ import { sectionIcon } from '@/questions/sectionIcons'
 import { publishedResult } from '@/results'
 import { type Breakdown, type QuestionStat, type ResultSet, shownBreakdowns } from '@/results/aggregate'
 import { comparisonViews } from '@/results/comparisons'
-import { HIGHLIGHTS, type Highlight, type OptionRef, headlineOf } from '@/results/highlights'
+import { HEADLINES, HIGHLIGHTS, type Highlight, type OptionRef, headlineOf } from '@/results/highlights'
 import { availableMetrics } from '@/results/position'
 import { LEADS } from '@/results/summaries'
 
@@ -35,6 +35,7 @@ export const Route = createFileRoute('/$edition/results')({
     if (!loaderData) return { meta: [{ title: '결과' }] }
     const title = `${loaderData.title} 결과`
     const description = loaderData.kind === 'result' ? describe(loaderData.result) : `${koDate(loaderData.edition.resultsAt)}에 공개해요. 한국 개발자의 일과 커리어를 물은 답을 누구나 볼 수 있어요.`
+    const image = (loaderData.kind === 'result' && HEADLINES[loaderData.result.edition]?.image) || { src: RESULTS_IMAGE, alt: '개발자들이 벽에 붙은 차트를 공개하며 함께 기뻐하는 그림' }
     return {
       meta: [
         { title },
@@ -45,7 +46,7 @@ export const Route = createFileRoute('/$edition/results')({
         { property: 'og:type', content: 'website' },
         { property: 'og:locale', content: 'ko_KR' },
         { property: 'og:site_name', content: '달레 스터디 개발자 설문조사' },
-        ...ogImage(RESULTS_IMAGE, '개발자들이 벽에 붙은 차트를 공개하며 함께 기뻐하는 그림'),
+        ...ogImage(image.src, image.alt),
       ],
     }
   },
@@ -55,7 +56,7 @@ export const Route = createFileRoute('/$edition/results')({
 // 공유 미리보기와 검색 결과에 나오는 설명. 첫 화면의 제목과 같은 문장으로 시작한다.
 function describe(result: ResultSet): string {
   const headline = headlineOf(result)
-  const lead = headline ? `${headline.who} 10명 중 ${headline.outOfTen}명만 ${headline.text}. ` : ''
+  const lead = headline ? `${headline.who} 10명 중 단 ${headline.outOfTen}명만 ${headline.text}. ` : ''
   return `${lead}한국 개발자 ${result.total.toLocaleString()}명의 연봉, 커리어 고민, AI 활용을 차트로 보고 나와 비교해 보세요.`
 }
 
@@ -319,13 +320,13 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
           </Link>
           {/* 넓은 화면은 제목 옆에 그림을 두고, 좁으면 그림이 버튼 아래로 내려간다 */}
           <div style={{ width: '100%', display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-32) var(--spacing-40)', alignItems: 'center' }}>
-            <div style={{ flex: '1 1 420px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)', alignItems: 'flex-start' }}>
+            <div style={{ flex: '1 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)', alignItems: 'flex-start' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)' }}>
                 <p style={eyebrow}>{title} 결과</p>
-                <Heading level={1} wordBreak="cjk" style={heroTitle}>
+                <Heading level={1} wordBreak="cjk" style={headline ? { ...heroTitle, fontSize: 'clamp(1.5rem, 8vw - 0.1rem, 3.25rem)' } : heroTitle}>
                   {headline ? (
                     <>
-                      {headline.who} 10명 중 <span style={gradientText}>{headline.outOfTen}명만</span>
+                      {headline.who} 10명 중 <span style={{ ...gradientText, whiteSpace: 'nowrap' }}>단 {headline.outOfTen}명만</span>
                       <br />
                       {headline.text}
                     </>
@@ -333,8 +334,10 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
                     `한국 개발자 ${result.total.toLocaleString()}명이 답한 ${result.edition.slice(0, 4)}년`
                   )}
                 </Heading>
-                <Text size="lg" style={{ maxWidth: 520, lineHeight: 1.7 }}>
-                  {headline && `${headline.context} `}한국 개발자 {result.total.toLocaleString()}명에게 물은 {questions.length}문항의 답을 주제 {sections.length}가지로 정리했어요.
+                {headline && <Text size="lg" style={{ maxWidth: 520, lineHeight: 1.7, textWrap: 'pretty' }}>{keepTogether(headline.context)}</Text>}
+                <Text size={headline ? 'sm' : 'lg'} muted={!!headline} style={{ maxWidth: 520, lineHeight: 1.7, textWrap: 'pretty' }}>
+                  {headline && `${headline.who} ${headline.q.answered.toLocaleString()}명 중 ${headline.count.toLocaleString()}명이 ${headline.answer} 답했어요. `}
+                  한국 개발자 {result.total.toLocaleString()}명에게 물은 {questions.length}문항의 답을 주제 {sections.length}가지로 정리했어요.
                 </Text>
               </div>
               {(highlights.length > 0 || canCompare) && (
@@ -352,16 +355,10 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
                 </div>
               )}
             </div>
-            {headline ? (
-              <People colored={headline.outOfTen}>
-                {headline.who} {headline.answered.toLocaleString()}명 중 {headline.count.toLocaleString()}명이 {headline.answer} 답했어요.
-              </People>
-            ) : (
-              // 첫 화면에서 가장 큰 그림이라 먼저 받는다(LCP)
-              <figure style={{ ...heroFrame, flex: '1 1 420px', minWidth: 0 }}>
-                <img src={RESULTS_IMAGE} alt="" width={1200} height={630} fetchPriority="high" style={heroImage} />
-              </figure>
-            )}
+            {/* 첫 화면에서 가장 큰 그림이라 먼저 받는다(LCP) */}
+            <figure style={{ ...heroFrame, flex: '1 1 400px', minWidth: 0 }}>
+              <img src={headline?.image.src ?? RESULTS_IMAGE} alt={headline?.image.alt ?? ''} width={1200} height={630} fetchPriority="high" style={heroImage} />
+            </figure>
           </div>
         </section>
 
@@ -470,25 +467,6 @@ const secondaryLink: React.CSSProperties = {
 }
 
 const optionOf = (result: ResultSet, ref: OptionRef) => result.questions.find((q) => q.id === ref.question)!.options.find((o) => o.code === ref.option)!
-
-// 제목의 "10명 중 몇 명"을 사람 10명으로 보여 준다. 실제 인원은 아래에 글로 적는다.
-function People({ colored, children }: { colored: number; children: React.ReactNode }) {
-  return (
-    <figure style={{ ...heroFrame, flex: '1 1 420px', minWidth: 0, padding: 'clamp(20px, 3vw, 32px)', display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)', alignItems: 'center' }}>
-      <div aria-hidden="true" style={{ width: '100%', maxWidth: 280, display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: '16px 20px' }}>
-        {Array.from({ length: 10 }, (_, i) => (
-          <svg key={i} viewBox="0 0 24 56" style={{ display: 'block', width: '100%', fill: i < colored ? 'var(--colors-bg-solid-brand)' : 'var(--colors-bg-neutral-active)' }}>
-            <circle cx="12" cy="7" r="6.5" />
-            <path d="M9 16h6a8 8 0 0 1 8 8v11a2.5 2.5 0 0 1-5 0v18a3 3 0 0 1-5.5 1.6h-1A3 3 0 0 1 6 53V35a2.5 2.5 0 0 1-5 0V24a8 8 0 0 1 8-8z" />
-          </svg>
-        ))}
-      </div>
-      <figcaption style={{ textAlign: 'center' }}>
-        <Text style={{ textWrap: 'balance', wordBreak: 'keep-all' }}>{children}</Text>
-      </figcaption>
-    </figure>
-  )
-}
 
 // 주제의 대표 문항을 크게 먼저 두고 나머지는 두 줄로 놓는다. 문항이 모두 같은 크기면 긴 페이지에서 어디를 볼지 알기 어렵다.
 // 접지는 않는다. 접으면 공유 링크와 페이지 안 찾기로 닿을 수 없고 덜 읽힌다.

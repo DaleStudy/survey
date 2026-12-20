@@ -67,5 +67,5 @@ export const ctaLink: React.CSSProperties = {
   textDecoration: 'none',
 }
 
-// 결과를 공개하는 일러스트(scripts/type-images.ts 의 results). 모든 회차 결과와 결과 화면의 공유 미리보기에 쓴다.
+// 결과를 공개하는 일러스트(scripts/type-images.ts 의 results). 모든 회차 결과와, 제목에 맞춘 그림이 없는 결과 화면에 쓴다.
 export const RESULTS_IMAGE = '/types/results.jpg'

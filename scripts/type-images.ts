@@ -30,9 +30,12 @@ const SCENES: Record<string, string> = {
     'A cozy developer community meetup: about eight Korean developers of different ages and genders (women and men, twenties to fifties) sitting around a long shared table with laptops covered in small stickers, coffee mugs and snacks, chatting and smiling. On the wall behind them, a large whiteboard where colorful sticky notes are stacked into a friendly bar chart, and one person is adding a sticky note to it. Warm, collaborative study-group mood.',
   welcome:
     'Four Korean developers of different ages and genders (two women and two men, twenties to fifties) sitting around a round wooden table in a bright cozy study room, each with their own laptop and mug. They smile and wave toward the viewer, and one of them pulls out an empty cushioned chair at the front of the table to invite the viewer to join. In the center of the table, a once-dried potted plant is sprouting fresh teal leaves. Small floating hearts and sparkles, warm, equal and welcoming mood.',
-  // 회차 결과 페이지 머리 그림과 공유 미리보기. 응답이 모여 결과가 공개되는 순간
+  // 모든 회차 결과의 머리 그림과 공개 전 공유 미리보기. 응답이 모여 결과가 공개되는 순간
   results:
     'A bright community meetup where about six Korean developers of different ages and genders (women and men, twenties to fifties) gather in front of a large wall board and celebrate the reveal of survey results. The board shows friendly abstract charts made of colorful paper shapes: a bar chart of sticky notes, a square grid of small tiles in several colors, and a dumbbell-shaped line with two dots. One person peels off a cover sheet from the board, others clap or point at the charts with surprised, delighted faces, one holds a laptop. A few paper confetti pieces float. Warm, curious and celebratory mood.',
+  // 2026 결과 화면의 머리 그림과 공유 미리보기. 첫 화면 제목(src/results/highlights.ts 의 HEADLINES)의 장면
+  'results-2026':
+    'A bright modern office seen from the side. In the left foreground one Korean woman developer in her thirties sits contentedly at her desk with a laptop, a mug and a small plant, looking over her shoulder with a gentle, slightly amused smile. Behind her, six Korean developers of different ages and genders with backpacks, tote bags and one small cardboard box walk away from empty desks toward a wide open doorway on the right that glows with warm light, curious and hopeful, not sad. The empty desks are tidy. Calm, thoughtful, lightly humorous mood. No confetti, no celebration, no crying, no anger.',
   default:
     'Six diverse Korean developers of different ages and genders (women and men, from twenties to fifties) standing together in a friendly row, some with laptops, one with a small cute robot, a few speech-bubble shapes with check marks above them, welcoming mood.',
 }
