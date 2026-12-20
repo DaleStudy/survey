@@ -5,10 +5,11 @@ import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
 import { EDITIONS, openEditions } from '@/editions'
 import { publishedResult } from '@/results'
+import { BRAND_SOFT, LIKERT } from '@/lib/chartColors'
 import { koDate } from '@/lib/date'
 import { ctaLink, eyebrow, gradientBanner, gradientText, heroBelow, heroImage, heroTitle, sectionTitle } from '@/lib/brand'
 import { ogImage } from '@/lib/og'
-import { GLOBAL, KOREA } from '@/lib/stackOverflow'
+import { ANSWERED, COUNTRIES, KOREA } from '@/lib/stackOverflow'
 
 const TITLE = '달레 스터디 개발자 설문조사'
 const DESCRIPTION =
@@ -39,6 +40,9 @@ const section: React.CSSProperties = { ...wrap, padding: '96px 24px', display: '
 const rule = '1px solid var(--colors-bg-neutral-hover)'
 const brandRule = '1px solid var(--colors-bg-brand-active)'
 
+// 다른 나라(보라)와 가장 뚜렷하게 갈리는 주황
+const KOREA_FILL = LIKERT[0]
+
 const REASONS = [
   {
     title: '한국 개발자를 꾸준히 조사하는 곳이 없어요',
@@ -61,7 +65,6 @@ function Landing() {
   const open = openEditions()[0]
   // 응답을 받는 회차가 없으면 가장 최근에 공개한 결과로 안내한다
   const latest = EDITIONS.find((e) => publishedResult(e.id))
-  const share = KOREA / GLOBAL
   return (
     <div style={{ background: 'var(--colors-app-bg)', color: 'var(--colors-fg-neutral)' }}>
       <SiteHeader />
@@ -130,7 +133,7 @@ function Landing() {
             <div style={{ flex: '1 1 420px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)' }}>
               <p style={eyebrow}>이 설문을 하는 이유</p>
               <Heading level={2} wordBreak="cjk" id="why-title" style={sectionTitle}>
-                Stack Overflow 설문 응답자 {GLOBAL.toLocaleString()}명 중 한국 개발자는 {KOREA}명이었어요
+                Stack Overflow 설문에서 나라를 밝힌 {ANSWERED.toLocaleString()}명 중 한국 개발자는 {KOREA}명이었어요
               </Heading>
               <Text size="lg" style={{ lineHeight: 1.7 }}>
                 글로벌 설문으로는 한국 개발자를 알 수 없어요.
@@ -150,24 +153,29 @@ function Landing() {
                 border: brandRule,
               }}
             >
-              <p style={{ margin: 0, fontSize: '0.9375rem', fontWeight: 600 }}>Stack Overflow 2025 설문조사 응답자</p>
+              <p style={{ margin: 0, fontSize: '0.9375rem', fontWeight: 600 }}>Stack Overflow 2025 설문조사에서 나라를 밝힌 개발자</p>
               <p style={{ margin: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 'var(--spacing-12)' }}>
-                <span style={{ fontSize: '5rem', lineHeight: 1, fontWeight: 800, letterSpacing: '-0.04em', color: 'var(--colors-fg-brand)' }}>
+                <span style={{ fontSize: '5rem', lineHeight: 1, fontWeight: 800, letterSpacing: '-0.04em', color: KOREA_FILL }}>
                   {KOREA}
                   <span style={{ fontSize: '2.25rem' }}>명</span>
                 </span>
-                <span style={{ fontSize: '1.25rem' }}>/ {GLOBAL.toLocaleString()}명</span>
+                <span style={{ fontSize: '1.25rem' }}>/ {ANSWERED.toLocaleString()}명</span>
               </p>
-              <div role="img" aria-label={`전체 응답자 가운데 한국 개발자는 ${(share * 100).toFixed(1)}%`} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
-                <div style={{ height: 12, borderRadius: 'var(--radii-full)', background: 'var(--colors-bg-brand-active)', overflow: 'hidden' }}>
-                  {/* 실제 비율로는 보이지 않을 만큼 가늘어서 최소 폭을 둔다 */}
-                  <div style={{ width: `${share * 100}%`, minWidth: 6, height: 12, borderRadius: 'var(--radii-full)', background: 'var(--colors-bg-solid-brand)' }} />
-                </div>
-                <div aria-hidden="true" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
-                  <b style={{ color: 'var(--colors-fg-brand)' }}>한국 {(share * 100).toFixed(1)}%</b>
-                  <span>전체 응답자</span>
-                </div>
-              </div>
+              <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)' }}>
+                {COUNTRIES.map((c) => {
+                  const korea = c.name === '한국'
+                  return (
+                    <li key={c.name} style={{ display: 'grid', gridTemplateColumns: '3.25rem minmax(0, 1fr)', gap: 'var(--spacing-12)', alignItems: 'center', fontSize: '0.9375rem', fontWeight: korea ? 700 : 400, color: korea ? 'var(--colors-fg-neutral-active)' : undefined }}>
+                      <span>{c.name}</span>
+                      <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                        {/* 가장 긴 막대 옆에도 숫자가 들어가게 그 자리를 빼고 길이를 잡는다. 한국은 실제 비율로는 보이지 않을 만큼 가늘어서 최소 폭을 둔다 */}
+                        <span aria-hidden="true" style={{ flex: 'none', width: `calc((100% - 3.5rem) * ${c.percent / COUNTRIES[0].percent})`, minWidth: 5, height: 16, borderRadius: 3, background: korea ? KOREA_FILL : BRAND_SOFT }} />
+                        <span style={{ fontVariantNumeric: 'tabular-nums' }}>{c.percent.toFixed(1)}%</span>
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
             </div>
           </div>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))', gap: 'var(--spacing-20)' }}>

@@ -62,7 +62,7 @@ function describe(result: ResultSet): string {
 
 function ResultsPage() {
   const data = Route.useLoaderData()
-  return data.kind === 'result' ? <Results title={data.title} result={data.result} /> : <UpcomingResults edition={data.edition} />
+  return data.kind === 'result' ? <Results result={data.result} /> : <UpcomingResults edition={data.edition} />
 }
 
 
@@ -267,7 +267,7 @@ function TocTabs({ items, active }: { items: TocItem[][]; active: string }) {
   )
 }
 
-function Results({ title, result }: { title: string; result: ResultSet }) {
+function Results({ result }: { result: ResultSet }) {
   const { by } = Route.useSearch()
   const breakdowns = useMemo(() => shownBreakdowns(result), [result])
   const breakdown = breakdowns.find((b) => b.id === by)
@@ -322,7 +322,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
           <div style={{ width: '100%', display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-32) var(--spacing-40)', alignItems: 'center' }}>
             <div style={{ flex: '1 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)', alignItems: 'flex-start' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)' }}>
-                <p style={eyebrow}>{title} 결과</p>
+                <p style={eyebrow}>{result.edition.slice(0, 4)} 설문 결과</p>
                 <Heading level={1} wordBreak="cjk" style={headline ? { ...heroTitle, fontSize: 'clamp(1.5rem, 8vw - 0.1rem, 3.25rem)' } : heroTitle}>
                   {headline ? (
                     <>
