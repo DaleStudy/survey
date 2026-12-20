@@ -3,7 +3,7 @@
 export const ANSWERED = 35_369
 export const KOREA = 86
 
-// 홈의 막대. 가장 많이 답한 여섯 나라와 호주, 그리고 한국과 이웃한 두 나라. 비율(%)은 원문에 적힌 값이다.
+// 홈의 막대. 가장 많이 답한 여섯 나라와 남미, 오세아니아에서 가장 많은 나라, 그리고 한국과 이웃한 두 나라. 비율(%)은 원문에 적힌 값이다.
 export const COUNTRIES = [
   { name: '미국', percent: 20.4 },
   { name: '독일', percent: 8.6 },
@@ -11,6 +11,7 @@ export const COUNTRIES = [
   { name: '영국', percent: 5.8 },
   { name: '프랑스', percent: 4 },
   { name: '캐나다', percent: 3.7 },
+  { name: '브라질', percent: 2.3 },
   { name: '호주', percent: 2.3 },
   { name: '중국', percent: 0.7 },
   { name: '일본', percent: 0.5 },

@@ -156,7 +156,7 @@ function Landing() {
                 border: brandRule,
               }}
             >
-              <p style={{ margin: 0, fontSize: '0.9375rem', fontWeight: 600 }}>Stack Overflow 2025 설문조사에서 나라를 밝힌 개발자</p>
+              <p style={{ margin: 0, fontSize: '0.9375rem', fontWeight: 600 }}>2025년 나라별 응답자 비율</p>
               <p style={{ margin: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 'var(--spacing-12)' }}>
                 <span style={{ fontSize: '5rem', lineHeight: 1, fontWeight: 800, letterSpacing: '-0.04em', color: KOREA_FILL }}>
                   {KOREA}
