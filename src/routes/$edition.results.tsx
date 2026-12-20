@@ -336,7 +336,6 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
                 </Heading>
                 {headline && <Text size="lg" style={{ maxWidth: 520, lineHeight: 1.7, textWrap: 'pretty' }}>{keepTogether(headline.context)}</Text>}
                 <Text size={headline ? 'sm' : 'lg'} muted={!!headline} style={{ maxWidth: 520, lineHeight: 1.7, textWrap: 'pretty' }}>
-                  {headline && `${headline.who} ${headline.q.answered.toLocaleString()}명 중 ${headline.count.toLocaleString()}명이 ${headline.answer} 답했어요. `}
                   한국 개발자 {result.total.toLocaleString()}명에게 물은 {questions.length}문항의 답을 주제 {sections.length}가지로 정리했어요.
                 </Text>
               </div>
