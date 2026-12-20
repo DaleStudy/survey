@@ -103,13 +103,19 @@ function topOption(q: QuestionStat): Set<string> {
 }
 
 // 질문과 결론. 결론이 있으면 그것이 제목이고 질문은 위에 작게 둔다. 대표 문항은 그 사이에 비율을 크게 적는다.
-function CardTitle({ question, title, figure }: { question: string; title?: string; figure?: string }) {
+// 요약이 제목이 되면 질문은 그 위로 올라간다. 답처럼 굵은 제목과 헷갈리지 않게 질문에는 Q 를 붙인다.
+function CardTitle({ question, title, figure, asked = true }: { question: string; title?: string; figure?: string; asked?: boolean }) {
   return (
     <>
       {title && (
-        <Text size="sm" style={{ lineHeight: 1.5 }}>
-          {question}
-        </Text>
+        <p style={{ margin: 0, display: 'flex', gap: 8, fontSize: '0.9375rem', lineHeight: 1.5, fontWeight: 600, color: 'var(--colors-fg-neutral)' }}>
+          {asked && (
+            <span aria-hidden="true" style={{ flex: 'none', fontWeight: 800, color: 'var(--colors-fg-brand)' }}>
+              Q.
+            </span>
+          )}
+          <span>{question}</span>
+        </p>
       )}
       {figure && <BigPercent>{figure}</BigPercent>}
       <Heading level={3} size={5} wordBreak="cjk" style={{ fontSize: figure ? '1.375rem' : '1.1875rem', lineHeight: 1.45, fontWeight: 700 }}>
@@ -156,7 +162,7 @@ export function ComparisonResult({ view, breakdown, edition }: { view: Compariso
   return (
     <article id={`compare-${comparison.id}`} style={card}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
-        <CardTitle question={comparison.title} title={summary?.title} />
+        <CardTitle question={comparison.title} title={summary?.title} asked={false} />
         {summary?.detail && <Text style={{ lineHeight: 1.7 }}>{keepTogether(summary.detail)}</Text>}
         <Text size="sm" muted>
           {series.map((s) => `${s.name} ${s.q.answered.toLocaleString()}명`).join(' · ')}이 답했어요.
