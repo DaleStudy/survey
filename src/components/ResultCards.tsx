@@ -7,7 +7,7 @@ import { keepTogether } from '@/lib/text'
 import { useShare } from '@/lib/useShare'
 import { type Breakdown, FEW_ANSWERED, MIN_GROUP, type QuestionStat } from '@/results/aggregate'
 import { type ComparisonView, groupedLines } from '@/results/comparisons'
-import { displayOptions, isResidual } from '@/results/order'
+import { displayOptions, isFolded, isResidual } from '@/results/order'
 import { fillSlots, summarize } from '@/results/summaries'
 
 // 결과 화면과 차트 공유 페이지가 함께 쓰는 카드. 집계(ResultSet)만 읽는다.
@@ -16,6 +16,7 @@ const percent = (share: number) => `${Math.round(share * 100)}%`
 
 // 문항 카드. 요약의 첫 문장이 제목이고 질문은 그 위에 작게 둔다. 요약은 전체 응답 기준이라 집단별로 나눠 볼 때와 요약이 없는 문항은 질문이 제목이다.
 // 카드는 한 줄에 하나씩 놓고, 넓은 화면에서는 글과 차트를 나란히 놓는다. figure 를 주면 주제의 대표 문항으로 보고 큰 숫자와 옅은 바탕을 더한다.
+// 전체 응답의 차트는 선택지와 비율을 글자로 다 적으므로 표를 붙이지 않는다. 구간을 묶어 그린 문항만 원래 구간을 표로 보여 준다.
 // total 을 주면 모두가 답한 문항은 인원을 적지 않는다. 전체 인원은 페이지 머리에 있고, 일부만 답한 문항만 기준이 달라 인원이 필요하다.
 export function QuestionResult({ q, breakdown, edition, figure, total }: { q: QuestionStat; breakdown?: Breakdown; edition: string; figure?: string; total?: number }) {
   const groups = breakdown?.questions[q.id]
@@ -61,47 +62,49 @@ export function QuestionResult({ q, breakdown, edition, figure, total }: { q: Qu
         </div>
       </div>
       <CardFooter share={<ChartShareButton edition={edition} id={q.id} title={q.label} />}>
-        <table style={{ marginTop: 'var(--spacing-8)', borderCollapse: 'collapse', fontSize: 14 }}>
-          <thead>
-            <tr>
-              <th scope="col" style={cell}>
-                선택지
-              </th>
-              {groups ? (
-                groups.map((g) => (
-                  <th key={g.group} scope="col" style={cell}>
-                    {breakdown?.groups.find((x) => x.code === g.group)?.label}
-                  </th>
-                ))
-              ) : (
+        {(groups || isFolded(q)) && (
+          <table style={{ marginTop: 'var(--spacing-8)', borderCollapse: 'collapse', fontSize: 14 }}>
+            <thead>
+              <tr>
                 <th scope="col" style={cell}>
-                  비율
-                </th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {/* 차트와 같은 순서 */}
-            {displayOptions(q).map((o) => (
-              <tr key={o.code}>
-                <th scope="row" style={{ ...cell, fontWeight: 400 }}>
-                  {o.label}
+                  선택지
                 </th>
                 {groups ? (
                   groups.map((g) => (
-                    <td key={g.group} style={cell}>
-                      {g.hidden ? '숨김' : percent(g.shares[o.code] ?? 0)}
-                    </td>
+                    <th key={g.group} scope="col" style={cell}>
+                      {breakdown?.groups.find((x) => x.code === g.group)?.label}
+                    </th>
                   ))
                 ) : (
-                  <td style={cell}>
-                    {percent(o.share)} ({o.count.toLocaleString()}명)
-                  </td>
+                  <th scope="col" style={cell}>
+                    비율
+                  </th>
                 )}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {/* 차트와 같은 순서 */}
+              {displayOptions(q).map((o) => (
+                <tr key={o.code}>
+                  <th scope="row" style={{ ...cell, fontWeight: 400 }}>
+                    {o.label}
+                  </th>
+                  {groups ? (
+                    groups.map((g) => (
+                      <td key={g.group} style={cell}>
+                        {g.hidden ? '숨김' : percent(g.shares[o.code] ?? 0)}
+                      </td>
+                    ))
+                  ) : (
+                    <td style={cell}>
+                      {percent(o.share)} ({o.count.toLocaleString()}명)
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </CardFooter>
     </article>
   )
@@ -141,14 +144,16 @@ function CardTitle({ title, figure }: { title: string; figure?: string }) {
   )
 }
 
-// 카드 아래 줄: 펼치면 나오는 표와 공유 버튼. 나란히 놓인 카드끼리 높이가 달라도 바닥에 붙인다.
+// 카드 아래 줄: 펼치면 나오는 표(있을 때만)와 공유 버튼
 function CardFooter({ share, children }: { share: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div style={{ marginTop: 'auto', display: 'flex', gap: 'var(--spacing-12)', alignItems: 'flex-start', paddingTop: 12, borderTop: '1px solid var(--colors-bg-neutral-hover)' }}>
-      <details style={{ flex: 1, minWidth: 0 }}>
-        <summary style={{ cursor: 'pointer', padding: '8px 0', fontSize: 14, fontWeight: 600 }}>표로 보기</summary>
-        <div style={{ overflowX: 'auto' }}>{children}</div>
-      </details>
+    <div style={{ display: 'flex', gap: 'var(--spacing-12)', justifyContent: 'flex-end', alignItems: 'flex-start', paddingTop: 12, borderTop: '1px solid var(--colors-bg-neutral-hover)' }}>
+      {children && (
+        <details style={{ flex: 1, minWidth: 0 }}>
+          <summary style={{ cursor: 'pointer', padding: '8px 0', fontSize: 14, fontWeight: 600 }}>표로 보기</summary>
+          <div style={{ overflowX: 'auto' }}>{children}</div>
+        </details>
+      )}
       {share}
     </div>
   )

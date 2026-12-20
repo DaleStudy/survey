@@ -1,4 +1,4 @@
-import { Text } from 'daleui'
+import { useState } from 'react'
 import { SCALE_POINTS } from '@/questions/survey'
 import { BRAND, BRAND_SOFT, CATEGORICAL, LIKERT, LIKERT_TEXT, RESIDUAL_FILL, ordinalSteps } from '@/lib/chartColors'
 import { FEW_ANSWERED, type QuestionStat } from '@/results/aggregate'
@@ -14,7 +14,7 @@ type Item = { key: string; label: string; share: number; text: string; fill: str
 
 // 와플로 그릴 문항: 한 전체를 몇 조각으로 나누는 단일 선택. 조각이 많으면 색이 모자라고, 답한 사람이 적으면 100칸이 과장이다.
 const WAFFLE_MAX = 6
-// 카드에 놓는 가로 막대 수. 하나만 남으면 그것까지 그린다.
+// 처음에 보여 주는 가로 막대 수. 나머지는 버튼을 누르면 이어서 펼친다. 하나만 남으면 그것까지 그린다.
 const BARS = 5
 // 쌓은 칸 안에 비율을 적는 최소 비율. 휴대폰 너비에서 "12%"가 들어갈 만큼이다.
 const INSIDE_MIN = 0.12
@@ -79,18 +79,7 @@ export function TotalChart({ q, strong }: { q: QuestionStat; strong: Set<string>
   }
 
   const [on, off] = PAINS.has(q.id) ? [CATEGORICAL[1], LIKERT[1]] : [BRAND, BRAND_SOFT]
-  const chosen = options.filter((o) => o.count > 0)
-  const shown = chosen.length === BARS + 1 ? chosen : chosen.slice(0, BARS)
-  return (
-    <>
-      <Bars items={shown.map((o) => ({ key: o.code, label: o.label, share: o.share, text: value(o.count), fill: isResidual(o.code) ? RESIDUAL_FILL : strong.has(o.code) ? on : off, strong: strong.has(o.code) }))} />
-      {chosen.length > shown.length && (
-        <Text size="sm" muted>
-          그 밖에 고른 선택지 {chosen.length - shown.length}개는 표에 있어요.
-        </Text>
-      )}
-    </>
-  )
+  return <Bars items={options.map((o) => ({ key: o.code, label: o.label, share: o.share, text: value(o.count), fill: isResidual(o.code) ? RESIDUAL_FILL : strong.has(o.code) ? on : off, strong: strong.has(o.code) }))} />
 }
 
 const list: React.CSSProperties = { listStyle: 'none', margin: 0, padding: 0 }
@@ -98,18 +87,32 @@ const ink = (strong?: boolean): React.CSSProperties => ({ fontWeight: strong ? 7
 const number: React.CSSProperties = { fontVariantNumeric: 'tabular-nums' }
 
 function Bars({ items }: { items: Item[] }) {
+  const [open, setOpen] = useState(false)
+  const more = items.length > BARS + 1
   return (
-    <ul style={{ ...list, display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {items.map((r) => (
-        <li key={r.key} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-          <span style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--spacing-12)', fontSize: '0.9375rem', lineHeight: 1.4, ...ink(r.strong) }}>
-            <span>{r.label}</span>
-            <span style={number}>{r.text}</span>
-          </span>
-          <span aria-hidden="true" style={{ width: `${r.share * 100}%`, minWidth: 2, height: 12, borderRadius: 3, background: r.fill }} />
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul style={{ ...list, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {(more && !open ? items.slice(0, BARS) : items).map((r) => (
+          <li key={r.key} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+            <span style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--spacing-12)', fontSize: '0.9375rem', lineHeight: 1.4, ...ink(r.strong) }}>
+              <span>{r.label}</span>
+              <span style={number}>{r.text}</span>
+            </span>
+            <span aria-hidden="true" style={{ width: `${r.share * 100}%`, minWidth: r.share > 0 ? 2 : 0, height: 12, borderRadius: 3, background: r.fill }} />
+          </li>
+        ))}
+      </ul>
+      {more && (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          style={{ alignSelf: 'flex-start', padding: '8px 0', border: 0, background: 'none', font: 'inherit', fontSize: 14, fontWeight: 600, color: 'var(--colors-fg-brand)', cursor: 'pointer' }}
+        >
+          {open ? '선택지 접기' : `선택지 ${items.length - BARS}개 더 보기`}
+        </button>
+      )}
+    </>
   )
 }
 

@@ -33,6 +33,7 @@ const PAY_BANDS: Band[] = [
   { label: '1억 원 이상', short: '1억~', codes: ['100_150', '150_200', '200_plus'] },
 ]
 const FOLDS: Record<string, Band[]> = { salary: PAY_BANDS, total_comp: PAY_BANDS }
+export const isFolded = (q: QuestionStat) => q.id in FOLDS
 
 // 한 막대에 쌓을 수 있는 단계 수. 보라 한 색의 밝기 단계 수(src/lib/chartColors.ts 의 SEQUENTIAL)와 같다.
 export const MAX_STEPS = 7
@@ -47,7 +48,7 @@ export function stackBands(q: QuestionStat): { steps: Band[]; residual: Band[] }
 }
 
 // 전체 보기에서 세로 막대로 그리는 문항. 선택지가 숫자 구간이라 왼쪽에서 오른쪽으로 분포의 모양을 읽는다.
-// 값은 막대 아래에 쓸 짧은 이름(code → 이름)이고, 없는 code 는 원래 이름을 쓴다. 표로 보기에는 원래 이름이 나온다.
+// 값은 막대 아래에 쓸 짧은 이름(code → 이름)이고, 없는 code 는 원래 이름을 쓴다.
 export const COLUMNS: Record<string, Record<string, string>> = {
   experience: { none: '없음', '1_2': '1~3년', '3_5': '3~6년', '6_9': '6~10년', '10_14': '10~15년', '15_plus': '15년~' },
   age: { '45_plus': '45세~', no_answer: '무응답' },
