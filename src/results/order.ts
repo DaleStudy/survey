@@ -20,16 +20,17 @@ export function displayOptions(q: QuestionStat): OptionStat[] {
   })
 }
 
-export type Band = { label: string; codes: string[] }
+// short 는 세로 막대 아래에 쓰는 짧은 이름이다
+export type Band = { label: string; short?: string; codes: string[] }
 
-// 연봉처럼 구간이 많은 문항은 집단별 누적 막대에서 몇 구간씩 묶는다. 표로 보기에는 원래 구간이 그대로 나온다.
+// 연봉처럼 구간이 많은 문항은 몇 구간씩 묶어 그린다. 표로 보기에는 원래 구간이 그대로 나온다.
 const PAY_BANDS: Band[] = [
-  { label: '3천만 원 미만', codes: ['lt_20', '20_30'] },
-  { label: '3천만 원대', codes: ['30_40'] },
-  { label: '4천만 원대', codes: ['40_50'] },
-  { label: '5~7천만 원', codes: ['50_60', '60_70'] },
-  { label: '7천만~1억 원', codes: ['70_80', '80_90', '90_100'] },
-  { label: '1억 원 이상', codes: ['100_150', '150_200', '200_plus'] },
+  { label: '3천만 원 미만', short: '3천 미만', codes: ['lt_20', '20_30'] },
+  { label: '3천만 원대', short: '3천만대', codes: ['30_40'] },
+  { label: '4천만 원대', short: '4천만대', codes: ['40_50'] },
+  { label: '5~7천만 원', short: '5~7천', codes: ['50_60', '60_70'] },
+  { label: '7천만~1억 원', short: '7천~1억', codes: ['70_80', '80_90', '90_100'] },
+  { label: '1억 원 이상', short: '1억~', codes: ['100_150', '150_200', '200_plus'] },
 ]
 const FOLDS: Record<string, Band[]> = { salary: PAY_BANDS, total_comp: PAY_BANDS }
 
@@ -46,35 +47,31 @@ export function stackBands(q: QuestionStat): { steps: Band[]; residual: Band[] }
 }
 
 // 전체 보기에서 세로 막대로 그리는 문항. 선택지가 숫자 구간이라 왼쪽에서 오른쪽으로 분포의 모양을 읽는다.
-// 값은 x축에 쓸 짧은 이름(code → 이름)이고, 없는 code 는 원래 이름을 쓴다. 툴팁과 표로 보기에는 원래 이름이 나온다.
-const PAY_TICKS: Record<string, string> = {
-  lt_20: '2천 미만',
-  '20_30': '2천만',
-  '30_40': '3천만',
-  '40_50': '4천만',
-  '50_60': '5천만',
-  '60_70': '6천만',
-  '70_80': '7천만',
-  '80_90': '8천만',
-  '90_100': '9천만',
-  '100_150': '1억~',
-  '150_200': '1.5억~',
-  '200_plus': '2억~',
-  no_answer: '무응답',
-}
+// 값은 막대 아래에 쓸 짧은 이름(code → 이름)이고, 없는 code 는 원래 이름을 쓴다. 표로 보기에는 원래 이름이 나온다.
 export const COLUMNS: Record<string, Record<string, string>> = {
   experience: { none: '없음', '1_2': '1~3년', '3_5': '3~6년', '6_9': '6~10년', '10_14': '10~15년', '15_plus': '15년~' },
   age: { '45_plus': '45세~', no_answer: '무응답' },
   company_size: { '1000_4999': '1천~5천명', '5000_plus': '5천명~', unknown: '모름' },
   weekly_hours: {},
-  salary: PAY_TICKS,
-  total_comp: PAY_TICKS,
+  salary: { no_answer: '무응답' },
+  total_comp: { no_answer: '무응답' },
   coding_test: { '0': '안 봤어요' },
   job_search_months: {},
   applications: { '0': '안 했어요' },
   study_hours: { '0': '안 해요' },
   ai_code_share: {},
 }
+
+// 세로 막대의 칸. 연봉처럼 묶는 문항은 묶은 칸을, 나머지는 선택지를 그대로 쓴다.
+export function columnBands(q: QuestionStat): Band[] {
+  const name = (o: OptionStat) => ({ label: COLUMNS[q.id]?.[o.code] ?? o.label, codes: [o.code] })
+  const folds = FOLDS[q.id]
+  if (!folds) return q.options.map(name)
+  return [...folds.map((b) => ({ label: b.short ?? b.label, codes: b.codes })), ...q.options.filter((o) => isResidual(o.code)).map(name)]
+}
+
+// 힘든 점을 물은 문항. 문항 비교에서처럼 주황으로 그려 좋은 점(보라)과 구별한다.
+export const PAINS = new Set(['job_pain', 'ai_downsides', 'job_search_hardest'])
 
 // 줄었다 ↔ 늘었다처럼 방향이 있는 문항. neutral 을 가운데에 두고 negative 는 왼쪽, positive 는 오른쪽으로 쌓는다(가운데에서 먼 순서가 바깥).
 // 어느 쪽에도 없는 선택지("1년 전에는 일하지 않았어요" 등)는 막대에서 빼고 차트 아래에 따로 적는다. label 은 범례에 쓰는 짧은 이름이다.
