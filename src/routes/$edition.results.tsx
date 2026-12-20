@@ -15,7 +15,7 @@ import { sectionIcon } from '@/questions/sectionIcons'
 import { publishedResult } from '@/results'
 import { type Breakdown, type QuestionStat, type ResultSet, shownBreakdowns } from '@/results/aggregate'
 import { comparisonViews } from '@/results/comparisons'
-import { HEADLINES, HIGHLIGHTS, type Highlight, type OptionRef } from '@/results/highlights'
+import { HIGHLIGHTS, type Highlight, type OptionRef, headlineOf } from '@/results/highlights'
 import { availableMetrics } from '@/results/position'
 import { LEADS } from '@/results/summaries'
 
@@ -57,10 +57,9 @@ export const Route = createFileRoute('/$edition/results')({
 
 // 공유 미리보기와 검색 결과에 나오는 설명. 첫 화면의 제목과 같은 문장으로 시작한다.
 function describe(result: ResultSet): string {
-  const headline = HEADLINES[result.edition]
-  const total = `한국 개발자 ${result.total.toLocaleString()}명`
-  const lead = headline ? `${total} 중 ${optionOf(result, headline).count.toLocaleString()}명이 ${headline.text}.` : `${total}이 답했어요.`
-  return `${lead} 연봉부터 일하는 방식, AI 활용까지 차트로 보고 나와 비교해 보세요.`
+  const headline = headlineOf(result)
+  const lead = headline ? `${headline.who} 10명 중 ${headline.outOfTen}명만 ${headline.text}. ` : ''
+  return `${lead}한국 개발자 ${result.total.toLocaleString()}명의 연봉, 커리어 고민, AI 활용을 차트로 보고 나와 비교해 보세요.`
 }
 
 function ResultsPage() {
@@ -193,11 +192,11 @@ const RESULTS_CSS = `
 .r-by-label { flex: none; }
 .r-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--spacing-16); }
 .r-highlight { display: flex; flex-direction: column; gap: var(--spacing-12); padding: 24px; border: 1px solid var(--colors-bg-neutral-hover); border-radius: var(--radii-lg); }
-.r-dots { display: grid; grid-template-columns: repeat(42, minmax(0, 1fr)); gap: clamp(4px, 0.7vw, 8px); }
+.r-dots { display: grid; grid-template-columns: repeat(48, minmax(0, 1fr)); gap: clamp(4px, 0.7vw, 8px); }
 .r-dots > span { aspect-ratio: 1; border-radius: 50%; }
 /* 강제 색상 모드는 배경색을 지워서 점이 사라진다 */
 @media (forced-colors: active) { .r-dots > span { forced-color-adjust: none; } }
-@media (max-width: 600px) { .r-dots { grid-template-columns: repeat(21, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .r-dots { grid-template-columns: repeat(24, minmax(0, 1fr)); } }
 .r-body { border-top: 1px solid var(--colors-bg-neutral-hover); }
 /* 목차로 옮겨 갔을 때 위에 붙는 줄에 제목이 가리지 않게 한다. 주제 묶음에서는 나눠 보기까지 붙어 있다. */
 .r-anchor { scroll-margin-top: 24px; }
@@ -284,8 +283,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
   const sections = [...new Map(questions.map((q) => [q.sectionId, q.section]))]
   const comparisons = useMemo(() => comparisonViews(result), [result])
   const highlights = HIGHLIGHTS[result.edition] ?? []
-  const headline = HEADLINES[result.edition]
-  const counted = headline && optionOf(result, headline).count
+  const headline = headlineOf(result)
   const edition = findEdition(result.edition)
   const fieldwork =
     edition?.opensAt && edition.closesAt && edition.recruitedVia
@@ -335,7 +333,8 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
                 <Heading level={1} wordBreak="cjk" style={heroTitle}>
                   {headline ? (
                     <>
-                      {result.total.toLocaleString()}명 중 <span style={gradientText}>{counted!.toLocaleString()}명</span>이<br />
+                      {headline.who} 10명 중 <span style={gradientText}>{headline.outOfTen}명만</span>
+                      <br />
                       {headline.text}
                     </>
                   ) : (
@@ -343,7 +342,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
                   )}
                 </Heading>
                 <Text size="lg" style={{ maxWidth: 520, lineHeight: 1.7 }}>
-                  한국 개발자에게 일과 커리어를 물었어요. {questions.length}문항의 답을 주제 {sections.length}가지로 정리했어요.
+                  {headline && `${headline.context} `}한국 개발자 {result.total.toLocaleString()}명에게 물은 {questions.length}문항의 답을 주제 {sections.length}가지로 정리했어요.
                 </Text>
               </div>
               {(highlights.length > 0 || canCompare) && (
@@ -366,7 +365,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
               <img src={RESULTS_IMAGE} alt="" width={1200} height={630} fetchPriority="high" style={heroImage} />
             </figure>
           </div>
-          {headline && <Dots total={result.total} count={counted!} label={headline.dots} />}
+          {headline && <Dots total={headline.answered} count={headline.count} who={headline.who} label={headline.dots} />}
         </section>
 
         <TocTabs items={toc} active={active} />
@@ -475,8 +474,8 @@ const secondaryLink: React.CSSProperties = {
 
 const optionOf = (result: ResultSet, ref: OptionRef) => result.questions.find((q) => q.id === ref.question)!.options.find((o) => o.code === ref.option)!
 
-// 응답자마다 점 하나. 제목의 "126명 중 63명"이 얼마나 되는지 눈으로 보여 준다.
-function Dots({ total, count, label }: { total: number; count: number; label: string }) {
+// 제목에서 말하는 집단의 응답자마다 점 하나. 제목의 비율이 얼마나 되는지 눈으로 보여 준다.
+function Dots({ total, count, who, label }: { total: number; count: number; who: string; label: string }) {
   return (
     <figure style={{ width: '100%', margin: 'var(--spacing-8) 0 0', display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)' }}>
       <div aria-hidden="true" className="r-dots">
@@ -485,7 +484,7 @@ function Dots({ total, count, label }: { total: number; count: number; label: st
         ))}
       </div>
       <figcaption>
-        <Text size="sm">점 하나가 응답자 한 명이에요. 보라색 점은 {label}이에요.</Text>
+        <Text size="sm">점 하나가 {who} 한 명이에요. 보라색 점은 {label} {count.toLocaleString()}명이에요.</Text>
       </figcaption>
     </figure>
   )

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { RESULTS, SAMPLE_RESULTS } from '.'
-import { HEADLINES, HIGHLIGHTS } from './highlights'
+import { HEADLINES, HIGHLIGHTS, headlineOf } from './highlights'
 
 describe('핵심 인사이트', () => {
   const entries = { ...RESULTS, ...SAMPLE_RESULTS }
@@ -16,12 +16,13 @@ describe('핵심 인사이트', () => {
     })
   }
 
-  for (const [edition, headline] of Object.entries(HEADLINES)) {
-    test(`${edition}: 첫 화면의 제목은 모든 응답자가 답한 문항으로 쓴다`, async () => {
-      const { questions, total } = await entries[edition].load()
-      const q = questions.find((x) => x.id === headline.question)!
-      expect(q.answered).toBe(total)
-      expect(q.options.map((o) => o.code)).toContain(headline.option)
+  for (const edition of Object.keys(HEADLINES)) {
+    test(`${edition}: 첫 화면의 제목은 공개하는 집단의 비율이고, "10명 중 몇 명"이 실제 비율과 1%p 넘게 다르지 않다`, async () => {
+      const result = await entries[edition].load()
+      const { by, question, group, answered, count, outOfTen } = headlineOf(result)!
+      expect(result.breakdowns.find((b) => b.id === by)!.questions[question].find((g) => g.group === group)!.hidden).toBe(false)
+      expect(count).toBeGreaterThan(0)
+      expect(Math.abs(count / answered - outOfTen / 10)).toBeLessThan(0.01)
     })
   }
 })

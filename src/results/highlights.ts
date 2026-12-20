@@ -1,3 +1,5 @@
+import type { ResultSet } from './aggregate'
+
 // 결과 페이지 맨 위에 두는 핵심 인사이트. 결과를 공개할 때 bun run results 로 만든 집계를 보고 사람이 쓴다.
 export interface Highlight {
   title: string
@@ -8,10 +10,28 @@ export interface Highlight {
 
 export type OptionRef = { question: string; option: string }
 
-// 첫 화면의 제목. "126명 중 63명이" 다음에 text 가 이어지고, 응답자마다 점을 하나씩 찍어 count 만큼 칠한다. dots 는 칠한 점의 설명이다.
-// 모든 응답자가 답한 문항만 쓸 수 있다. 없는 회차는 응답자 수만 적는다.
-export const HEADLINES: Record<string, OptionRef & { text: string; dots: string }> = {
-  '2026': { question: 'career_concern', option: 'ai', text: 'AI가 바꿀 일자리를 고민해요', dots: '요즘 커리어에서 가장 큰 고민으로 AI가 바꿀 일자리를 꼽은 사람' },
+// 첫 화면의 제목. 한 집단이 한 선택지를 고른 비율을 "{who} 10명 중 1명만 {text}"로 적고, 그 집단의 응답자마다 점을 하나씩 찍어 고른 사람만 칠한다.
+// context 는 무엇을 물은 결과인지 알리는 제목 아래 문장이고, dots 는 칠한 점의 설명이다. 없는 회차는 응답자 수만 적는다.
+export const HEADLINES: Record<string, OptionRef & { by: string; group: string; who: string; text: string; context: string; dots: string }> = {
+  '2026': {
+    question: 'next_workplace',
+    option: 'stay',
+    by: 'status',
+    group: 'employed',
+    who: '현업 개발자',
+    text: '지금 회사에 남고 싶어요',
+    context: '다음에 일하고 싶은 곳으로는 빅테크와 대기업을 더 많이 꼽았어요.',
+    dots: '지금 일하는 곳에 남고 싶다고 답한',
+  },
+}
+
+// 제목에 쓸 숫자: 집단의 응답자 수, 고른 사람 수, 10명 중 몇 명인지
+export function headlineOf(result: ResultSet) {
+  const headline = HEADLINES[result.edition]
+  if (!headline) return undefined
+  const { answered, shares } = result.breakdowns.find((b) => b.id === headline.by)!.questions[headline.question].find((g) => g.group === headline.group)!
+  const share = shares[headline.option]
+  return { ...headline, answered, count: Math.round(share * answered), outOfTen: Math.round(share * 10) }
 }
 
 // 회차 ID → 핵심 인사이트
@@ -29,9 +49,9 @@ export const HIGHLIGHTS: Record<string, Highlight[]> = {
       figure: { question: 'ai_upsides', option: 'speed' },
     },
     {
-      title: '1년 안에 AI를 감독하게 될 것 같아요',
-      text: '앞으로 1년 동안 일 대부분을 AI에게 맡기고 감독하게 될 것 같다는 답이 55%였어요. AI가 내 일을 대신해서 일자리가 위태로워질 것 같다는 답은 26%였어요.',
-      figure: { question: 'ai_outlook', option: 'delegate' },
+      title: '절반이 AI가 바꿀 일자리를 고민해요',
+      text: '요즘 커리어 고민으로 50%가 AI가 바꿀 일자리를 꼽았어요. 앞으로 1년 안에 일 대부분을 AI에게 맡기고 감독하게 될 것 같다는 답도 55%였어요.',
+      figure: { question: 'career_concern', option: 'ai' },
     },
     {
       title: 'Rust를 써 보고 싶어 해요',
