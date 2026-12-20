@@ -1,7 +1,7 @@
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { Heading, Icon, Tag, Text } from 'daleui'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { findEdition, shortTitle } from '@/editions'
+import { findEdition, resultsTitle } from '@/editions'
 import { RESULTS_IMAGE, ctaLink, eyebrow, gradientText, heroFrame, heroImage, heroTitle } from '@/lib/brand'
 import { SITE_URL, ogImage } from '@/lib/og'
 import { koDate } from '@/lib/date'
@@ -27,9 +27,9 @@ export const Route = createFileRoute('/$edition/results')({
     const edition = findEdition(params.edition)
     if (!edition) throw notFound()
     const entry = publishedResult(params.edition)
-    if (entry) return { kind: 'result' as const, title: shortTitle(edition), result: await entry.load() }
+    if (entry) return { kind: 'result' as const, title: resultsTitle(edition), result: await entry.load() }
     if (!edition.survey || !edition.resultsAt) throw notFound()
-    return { kind: 'upcoming' as const, title: shortTitle(edition), edition: { ...edition, resultsAt: edition.resultsAt } }
+    return { kind: 'upcoming' as const, title: resultsTitle(edition), edition: { ...edition, resultsAt: edition.resultsAt } }
   },
   head: ({ loaderData, params }) => {
     if (!loaderData) return { meta: [{ title: '결과' }] }

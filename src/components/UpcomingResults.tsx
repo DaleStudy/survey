@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Heading, Icon, Tag, Text } from 'daleui'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
-import { type Edition, isClosed, shortTitle } from '@/editions'
+import { type Edition, isClosed, resultsTitle } from '@/editions'
 import { ctaLink } from '@/lib/brand'
 import { koDate } from '@/lib/date'
 import { sectionIcon } from '@/questions/sectionIcons'
@@ -51,7 +51,7 @@ export function UpcomingResults({ edition: e }: { edition: Edition & { resultsAt
           <div style={{ flex: '1 1 480px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)', alignItems: 'flex-start' }}>
             <Tag tone="brand">{koDate(e.resultsAt)} 공개</Tag>
             <Heading level={1} wordBreak="cjk" style={{ fontSize: 'clamp(2rem, 2.5vw + 1.25rem, 3rem)', fontWeight: 800, letterSpacing: '-0.03em' }}>
-              {shortTitle(e)} 결과
+              {resultsTitle(e)} 결과
             </Heading>
             <Text size="lg" style={{ maxWidth: 600, lineHeight: 1.7 }}>
               {open
