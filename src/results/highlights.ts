@@ -11,9 +11,9 @@ export interface Highlight {
 
 export type OptionRef = { question: string; option: string }
 
-// 첫 화면의 제목. 한 집단이 한 선택지를 고른 비율을 "{who} 10명 중 단 1명만 {text}"로 적고, 옆에 그 장면을 그린 일러스트를 둔다(scripts/type-images.ts).
+// 첫 화면의 제목. 한 집단이 한 선택지를 고른 비율을 "{who} 10명 중 단 1명만 {text}"로 적고, 옆에 그 장면을 그린 일러스트를 둔다(scripts/type-images.ts). src 는 공유 미리보기(1200×630), full 은 첫 화면에 크게 두는 자르지 않은 그림(1200×800)이다.
 // context 는 무엇을 물은 결과인지 알리는 제목 아래 문장이다. 숫자는 요약처럼 선택지 코드로 자리만 두고(summaries.ts), 같은 집단의 답에서 채운다. 없는 회차는 응답자 수만 적는다.
-export const HEADLINES: Record<string, OptionRef & { by: string; group: string; who: string; text: string; context: string; image: { src: string; alt: string } }> = {
+export const HEADLINES: Record<string, OptionRef & { by: string; group: string; who: string; text: string; context: string; image: { src: string; full: string; alt: string } }> = {
   '2026': {
     question: 'next_workplace',
     option: 'stay',
@@ -22,7 +22,7 @@ export const HEADLINES: Record<string, OptionRef & { by: string; group: string; 
     who: '현업 개발자',
     text: '지금 회사에 남고 싶어요',
     context: '지금은 {company_type:small+startup}가 중소기업과 스타트업에서 일하지만, 다음 직장으로 그런 곳을 고른 사람은 남고 싶다는 답까지 합쳐도 {small+startup+stay}예요.',
-    image: { src: '/types/results-2026.jpg', alt: '한 개발자만 자리에 남아 커피를 들고 있고, 다른 개발자들은 가방을 메고 문을 나서는 그림' },
+    image: { src: '/types/results-2026.jpg', full: '/types/results-2026-full.jpg', alt: '한 개발자만 자리에 남아 커피를 들고 있고, 다른 개발자들은 가방을 메고 문을 나서는 그림' },
   },
 }
 

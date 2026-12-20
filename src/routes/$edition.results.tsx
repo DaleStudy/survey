@@ -320,10 +320,10 @@ function Results({ result }: { result: ResultSet }) {
           </Link>
           {/* 넓은 화면은 제목 옆에 그림을 두고, 좁으면 그림이 버튼 아래로 내려간다 */}
           <div style={{ width: '100%', display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-32) var(--spacing-40)', alignItems: 'center' }}>
-            <div style={{ flex: '1 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)', alignItems: 'flex-start' }}>
+            <div style={{ flex: '0 1 530px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)', alignItems: 'flex-start' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)' }}>
                 <p style={eyebrow}>{result.edition.slice(0, 4)} 설문 결과</p>
-                <Heading level={1} wordBreak="cjk" style={headline ? { ...heroTitle, fontSize: 'clamp(1.5rem, 8vw - 0.1rem, 3.25rem)' } : heroTitle}>
+                <Heading level={1} wordBreak="cjk" style={headline ? { ...heroTitle, fontSize: 'clamp(1.5rem, 8vw - 0.1rem, 3rem)' } : heroTitle}>
                   {headline ? (
                     <>
                       {headline.who} 10명 중 <span style={{ ...gradientText, whiteSpace: 'nowrap' }}>단 {headline.outOfTen}명만</span>
@@ -356,7 +356,7 @@ function Results({ result }: { result: ResultSet }) {
             </div>
             {/* 첫 화면에서 가장 큰 그림이라 먼저 받는다(LCP) */}
             <figure style={{ ...heroFrame, flex: '1 1 400px', minWidth: 0 }}>
-              <img src={headline?.image.src ?? RESULTS_IMAGE} alt={headline?.image.alt ?? ''} width={1200} height={630} fetchPriority="high" style={heroImage} />
+              <img src={headline?.image.full ?? RESULTS_IMAGE} alt={headline?.image.alt ?? ''} width={1200} height={headline ? 800 : 630} fetchPriority="high" style={heroImage} />
             </figure>
           </div>
         </section>
