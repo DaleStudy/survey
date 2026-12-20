@@ -1,16 +1,16 @@
-import { barX, barY, cell, colorLegend, colorLegendItems, defineChart, dot, group, link, stack, text } from '@tanstack/charts'
+import { barX, colorLegend, colorLegendItems, defineChart, dot, group, link, stack, text } from '@tanstack/charts'
 import { Chart, type ChartDefinition } from '@tanstack/charts/react'
 import { scaleBand } from '@tanstack/charts/scales/band'
 import { scaleLinear } from '@tanstack/charts/scales/linear'
 import { scaleOrdinal } from '@tanstack/charts/scales/ordinal'
 import { tooltip } from '@tanstack/charts/tooltip'
 import { Text } from 'daleui'
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { type Breakdown, FEW_ANSWERED, type GroupStat, type QuestionStat } from '@/results/aggregate'
+import { Fragment, useMemo } from 'react'
+import { type Breakdown, type GroupStat, type QuestionStat } from '@/results/aggregate'
 import { type ComparisonView, groupedLines } from '@/results/comparisons'
 import { SCALE_POINTS } from '@/questions/survey'
-import { COLUMNS, DIVERGING, type Band, type DivergingSpec, displayOptions, isResidual, stackBands } from '@/results/order'
-import { BRAND, BRAND_SOFT, CATEGORICAL, HEAT, HEAT_TEXT, LIKERT, LIKERT_TEXT, RESIDUAL_FILL, ordinalSteps } from '@/lib/chartColors'
+import { DIVERGING, type Band, type DivergingSpec, displayOptions, stackBands } from '@/results/order'
+import { CATEGORICAL, HEAT, HEAT_TEXT, LIKERT, LIKERT_TEXT, RESIDUAL_FILL, ordinalSteps } from '@/lib/chartColors'
 
 // 이보다 좁은 칸에는 비율을 적지 않는다. 글자가 칸 밖으로 넘친다.
 const LIKERT_LABEL_MIN = 0.1
@@ -155,50 +155,7 @@ function stackedBars(
   }
 }
 
-// 이보다 많은 세로 막대에는 큰 값 몇 개에만 비율을 적는다. 휴대폰 너비에서 이웃한 글자가 겹친다.
-const COLUMN_LABELS_ALL = 7
-const COLUMN_LABELS_TOP = 3
-// 이보다 많은 세로 막대는 x축 이름을 기울인다
-const COLUMN_TICKS_FLAT = 5
-
-// 숫자 구간 문항(COLUMNS)의 전체 응답을 세로 막대로 그린다. 왼쪽에서 오른쪽으로 분포의 모양이 보인다.
-// x축에는 짧은 이름을, 툴팁에는 원래 이름을 쓴다. "답하지 않을게요" 같은 선택지는 회색이다.
-function columns(q: QuestionStat, ticks: Record<string, string>): { definition: ChartDefinition<any, any, any>; height: number } {
-  const few = q.answered < FEW_ANSWERED
-  const rows = q.options.map((o) => ({ key: o.code, label: o.label, share: o.share, count: o.count, residual: isResidual(o.code) }))
-  const top = new Set([...rows].sort((a, b) => b.share - a.share).slice(0, COLUMN_LABELS_TOP).map((r) => r.key))
-  const labeled = rows.filter((r) => rows.length <= COLUMN_LABELS_ALL || top.has(r.key))
-  const tickOf = new Map(rows.map((r) => [r.key, ticks[r.key] ?? r.label]))
-  return {
-    height: rows.length > COLUMN_TICKS_FLAT ? 300 : 260,
-    definition: defineChart({
-      marks: [
-        barY(rows, { x: 'key', y: 'share', fill: emphasis(rows), inset: 2, radius: 4 }),
-        text(labeled, { x: 'key', y: 'share', key: (d) => d.key, text: (d) => (few ? `${d.count}명` : percent(d.share)), anchor: 'middle', dy: -8, fontSize: 12 }),
-      ],
-      scales: {
-        x: {
-          scale: () => scaleBand<string>().padding(0.15),
-          axis: {
-            ticks: { format: (k: string) => tickOf.get(k) ?? k },
-            tickLabels: rows.length > COLUMN_TICKS_FLAT ? { rotate: -40, thin: false } : { thin: false },
-          },
-        },
-        // 인원으로 적을 때는 % 눈금을 빼서 단위가 섞이지 않게 한다
-        y: { scale: scaleLinear().domain([0, Math.max(0.01, ...rows.map((r) => r.share)) * 1.18]), grid: true, axis: few ? false : { ticks: { format: percent } } },
-      },
-      tooltip: {
-        use: tooltip,
-        items: [
-          { channel: 'x', label: '선택지', text: (p) => p.datum.label },
-          { channel: 'y', label: '비율', text: (p) => `${percent(p.datum.share)} (${p.datum.count}명)` },
-        ],
-      },
-    }),
-  }
-}
-
-// 방향이 있는 문항(DIVERGING)을 가운데 선택지를 0에 두고 양쪽으로 쌓는다. 줄은 전체 하나이거나 집단마다 하나다.
+// 방향이 있는 문항(DIVERGING)을 가운데 선택지를 0에 두고 양쪽으로 쌓는다. 줄은 집단마다 하나다.
 // 왼쪽은 주황, 가운데는 회색, 오른쪽은 보라 한 색의 밝기 단계다(척도 차트와 같은 방향).
 const NEGATIVE = [
   { fill: LIKERT[1], text: LIKERT_TEXT[1] },
@@ -207,7 +164,6 @@ const NEGATIVE = [
 function divergingStack(
   spec: DivergingSpec,
   lines: { label: string; shares: Record<string, number> }[],
-  labelMin: number,
 ): { definition: ChartDefinition<any, any, any>; height: number } {
   // 쌓는 순서는 왼쪽 끝부터: 가운데에서 먼 부정 → 가운데 → 가운데에서 가까운 긍정 → 먼 긍정
   const negColors = spec.negative.length === 1 ? [NEGATIVE[1]] : NEGATIVE.slice(0, spec.negative.length)
@@ -238,7 +194,7 @@ function divergingStack(
       marks: [
         barX(rows, { x: 'share', y: 'label', z: 'series', color: 'series', stroke: '#ffffff', strokeWidth: 2, layout: stack({ order, anchor: { series: spec.neutral.label, fraction: 0.5 } }) }),
         text(
-          rows.filter((r) => r.share >= labelMin),
+          rows.filter((r) => r.share >= STACK_LABEL_MIN),
           { x: 'at', y: 'label', key: (d) => `${d.label}:${d.series}`, text: (d) => percent(d.share), anchor: 'middle', fill: (d) => d.text, fontSize: 12, fontWeight: 700 },
         ),
       ],
@@ -251,57 +207,6 @@ function divergingStack(
         legend: colorLegend({ placement: 'bottom', items: colorLegendItems({ justify: 'start', gap: 16 }) }),
       },
       tooltip: { use: tooltip, items: [{ channel: 'x', label: '비율', text: (p) => percent(p.datum.share) }, 'group'] },
-    }),
-  }
-}
-
-// 가장 많이 고른 선택지만 진하게, 나머지는 연하게 칠해 차트마다 먼저 볼 곳을 만든다. 순서 밖의 선택지는 회색이다.
-function emphasis(rows: { share: number; residual?: boolean }[]) {
-  const top = Math.max(...rows.filter((r) => !r.residual).map((r) => r.share))
-  return (d: { share: number; residual?: boolean }) => (d.residual ? RESIDUAL_FILL : d.share === top ? BRAND : BRAND_SOFT)
-}
-
-// 와플로 그릴 문항: 한 전체를 몇 조각으로 나누는 단일 선택. 조각이 많으면 색이 모자라고, 답한 사람이 적으면 100칸이 과장이다.
-const WAFFLE_MAX = 6
-function isWaffle(q: QuestionStat): boolean {
-  return q.type === 'single' && !COLUMNS[q.id] && !DIVERGING[q.id] && q.options.length <= WAFFLE_MAX && q.answered >= FEW_ANSWERED
-}
-
-// 100칸 중 몇 칸인지로 비율을 보여 준다(한 칸이 1%). 칸은 왼쪽에서 오른쪽, 위에서 아래로 채운다.
-// 색은 선택지마다 다르고 범례에 비율을 함께 적는다. 순서 있는 문항은 원래 순서, 없는 문항은 많이 고른 순서다(displayOptions).
-// 라이브러리의 waffleY 는 이 버전(1.2.0)에서 defineChart 타입과 맞지 않아 칸(cell)을 직접 놓는다.
-const WAFFLE_COLUMNS = 20
-const WAFFLE_ROWS = 5
-// 칸이 정사각형에 가깝게 보이도록 차트 너비를 이만큼으로 묶는다
-const WAFFLE_WIDTH = 480
-type Legend = { name: string; color: string }[]
-function waffle(q: QuestionStat): { definition: ChartDefinition<any, any, any>; height: number; legend: Legend } {
-  const options = displayOptions(q)
-  let next = 0
-  const colors = options.map((o) => (isResidual(o.code) ? RESIDUAL_FILL : CATEGORICAL[next++]))
-  const names = options.map((o) => `${o.label} ${percent(o.share)}`)
-  // 누적 비율의 경계를 반올림해 칸을 나눈다. 선택지마다 반올림하면 합이 100칸이 아닐 수 있다.
-  let total = 0
-  const cells = options.flatMap((o, k) => {
-    const from = Math.round(total * 100)
-    total += o.share
-    const to = Math.round(total * 100)
-    return Array.from({ length: to - from }, (_, j) => ({ i: from + j, name: names[k], count: o.count }))
-  })
-  const units = cells.map((c) => ({ ...c, col: String(c.i % WAFFLE_COLUMNS), row: String(Math.floor(c.i / WAFFLE_COLUMNS)) }))
-  return {
-    // 범례는 차트 밖 목록으로 그린다(ResultChart). 안에 두면 범례 줄 수에 따라 격자 높이가 달라져 칸이 정사각형이 아니게 된다.
-    height: WAFFLE_ROWS * 22 + 8,
-    legend: names.map((name, k) => ({ name, color: colors[k] })),
-    definition: defineChart({
-      marks: [cell(units, { x: 'col', y: 'row', color: 'name', key: (d) => String(d.i), inset: 1.5, radius: 3 })],
-      scales: {
-        x: { scale: () => scaleBand<string>().domain(Array.from({ length: WAFFLE_COLUMNS }, (_, i) => String(i))).padding(0), axis: false },
-        y: { scale: () => scaleBand<string>().domain(Array.from({ length: WAFFLE_ROWS }, (_, i) => String(i))).padding(0), axis: false },
-      },
-      color: { scale: scaleOrdinal<string, string>().domain(names).range(colors) },
-      margin: 0,
-      tooltip: { use: tooltip, items: [{ channel: 'x', label: '선택지', text: (p) => `${p.datum.name} (${p.datum.count}명)` }] },
     }),
   }
 }
@@ -350,169 +255,71 @@ function Heatmap({ label, lines, groups }: { label: string; lines: { code: strin
   )
 }
 
-function HiddenGroups({ names }: { names: string[] }) {
-  if (names.length === 0) return null
-  return (
-    <Text size="sm" muted>
-      {names.join(', ')} 집단은 응답자가 적어서 숨겼어요.
-    </Text>
-  )
-}
-
-export function ResultChart({ q, breakdown }: { q: QuestionStat; breakdown?: Breakdown }) {
-  const groups = breakdown?.questions[q.id]
-  const visible = groups?.filter((g) => !g.hidden) ?? []
-  if (visible.length === 0 || !isHeatmap(q)) return <PlotChart q={q} breakdown={breakdown} />
-  const name = (g: GroupStat) => breakdown?.groups.find((b) => b.code === g.group)?.label ?? g.group
+// 집단별 보기의 차트. 전체 응답은 TotalChart 가 그린다.
+export function ResultChart({ q, breakdown, groups }: { q: QuestionStat; breakdown: Breakdown; groups: GroupStat[] }) {
+  const name = (g: GroupStat) => breakdown.groups.find((b) => b.code === g.group)?.label ?? g.group
+  const visible = groups.filter((g) => !g.hidden)
+  if (visible.length === 0) return <Text size="sm">모든 집단의 응답자가 적어서 집단별로는 보여 주지 않아요.</Text>
+  const hidden = groups.filter((g) => g.hidden).map(name)
+  // 방향이 있는 문항에서 막대에 넣지 않은 선택지
+  const spec = DIVERGING[q.id]
+  const placed = new Set(spec ? [...spec.negative, spec.neutral, ...spec.positive].flatMap((b) => b.codes) : [])
+  const leftOut = spec ? q.options.filter((o) => !placed.has(o.code)) : []
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
-      <Heatmap label={q.label} groups={visible.map(name)} lines={displayOptions(q).map((o) => ({ code: o.code, label: o.label, shares: visible.map((g) => g.shares[o.code] ?? 0) }))} />
-      <HiddenGroups names={groups!.filter((g) => g.hidden).map(name)} />
-    </div>
-  )
-}
-
-function PlotChart({ q, breakdown }: { q: QuestionStat; breakdown?: Breakdown }) {
-  const groups = breakdown?.questions[q.id]
-  const visibleGroups = groups?.filter((g) => !g.hidden) ?? []
-  const groupLabel = (code: string) => breakdown?.groups.find((g) => g.code === code)?.label ?? code
-  const hiddenGroups = groups?.filter((g) => g.hidden).map((g) => groupLabel(g.group)) ?? []
-
-  // 분기마다 데이터와 y축 모양이 달라서(라벨용 숫자 y축 등) 정의 타입을 여기서 한 번 넓힌다
-  const { definition, height, legend } = useMemo((): { definition: ChartDefinition<any, any, any>; height: number; legend?: Legend } => {
-    const likert = q.type === 'scale'
-    const likertSeries = likert ? likertRows('', {}, q.scale).map((r) => r.series) : []
-
-    if (likert) {
-      const rows: Row[] = groups
-        ? visibleGroups.flatMap((g) => likertRows(groupLabel(g.group), g.shares, q.scale))
-        : likertRows('전체', Object.fromEntries(q.options.map((o) => [o.code, o.share])), q.scale)
-      const rowCount = groups ? visibleGroups.length : 1
-      return {
-        height: rowCount * 44 + 90,
-        definition: defineChart({
-          marks: [
-            barX(rows, {
-              x: 'share',
-              y: 'label',
-              z: 'series',
-              color: 'series',
-              inset: 1,
-              layout: stack({ order: likertSeries, anchor: { series: likertSeries[2], fraction: 0.5 } }),
-            }),
-            text(likertLabels(rows), {
-              x: 'at',
-              y: 'label',
-              key: (d) => `${d.label}:${d.series}`,
-              text: (d) => percent(d.share),
-              anchor: 'middle',
-              fill: (d) => d.fill,
-              fontSize: 12,
-              fontWeight: 700,
-            }),
-          ],
-          scales: {
-            x: { scale: likertDomain(rows), axis: { ticks: { format: (v: number) => percent(Math.abs(v)) } }, grid: true },
-            y: { scale: () => scaleBand<string>().padding(0.25) },
-          },
-          color: {
-            scale: scaleOrdinal<string, string>().domain(likertSeries).range(LIKERT),
-            legend: colorLegend({ placement: 'bottom', items: colorLegendItems({ justify: 'start', gap: 20 }) }),
-          },
-          tooltip: { use: tooltip, items: [{ channel: 'x', label: '비율', text: (p) => percent(Math.abs(p.datum.share)) }, 'group'] },
-        }),
-      }
-    }
-
-    // 차트와 "표로 보기"가 같은 순서를 쓴다 (src/results/order.ts)
-    const options = displayOptions(q)
-
-    const diverging = DIVERGING[q.id]
-    if (diverging) {
-      const lines = groups
-        ? visibleGroups.map((g) => ({ label: groupLabel(g.group), shares: g.shares }))
-        : [{ label: '전체', shares: Object.fromEntries(q.options.map((o) => [o.code, o.share])) }]
-      return divergingStack(diverging, lines, groups ? STACK_LABEL_MIN : LIKERT_LABEL_MIN)
-    }
-
-    const bands = groups && stackBands(q)
-    if (bands) return stackedBars(bands, visibleGroups.map((g) => ({ label: groupLabel(g.group), shares: g.shares })))
-
-    if (isWaffle(q)) return waffle(q)
-
-    if (q.type === 'single' && COLUMNS[q.id]) return columns(q, COLUMNS[q.id])
-
-    const rows = options.map((o) => ({ label: o.label, share: o.share, count: o.count, residual: isResidual(o.code), series: '전체' }))
-    const value = (d: (typeof rows)[number]) => (q.answered < FEW_ANSWERED ? `${d.count}명` : percent(d.share))
-    return {
-      height: options.length * 32 + 50,
-      definition: defineChart({
-        marks: [
-          barX(rows, { x: 'share', y: 'label', fill: emphasis(rows), inset: 2, radius: 4 }),
-          text(rows, { x: 'share', y: 'label', text: value, anchor: 'start', dx: 6, fontSize: 12 }),
-        ],
-        scales: {
-          // 인원으로 적을 때는 % 눈금을 빼서 단위가 섞이지 않게 한다
-          x: { scale: withHeadroom(rows), grid: true, axis: q.answered < FEW_ANSWERED ? false : { ticks: { format: percent } } },
-          y: { scale: () => scaleBand<string>().padding(0.2) },
-        },
-        tooltip: {
-          use: tooltip,
-          items: [{ channel: 'x', label: '비율', text: (p) => `${percent(p.datum.share)} (${p.datum.count}명)` }],
-        },
-      }),
-    }
-  }, [q, breakdown])
-
-  // 와플은 칸이 정사각형이 되도록 너비에 맞춰 높이를 정한다. 서버 렌더링 때는 너비를 몰라서 정해 둔 높이를 쓴다.
-  const box = useRef<HTMLDivElement>(null)
-  const [boxWidth, setBoxWidth] = useState<number>()
-  useEffect(() => {
-    const el = box.current
-    if (!el || !legend) return
-    const observer = new ResizeObserver(([entry]) => setBoxWidth(entry.contentRect.width))
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [legend])
-
-  // 방향이 있는 문항에서 막대에 넣지 않은 선택지. 전체 보기에서는 비율도 함께 적는다.
-  const divergingSpec = DIVERGING[q.id]
-  const placed = new Set(divergingSpec ? [...divergingSpec.negative, divergingSpec.neutral, ...divergingSpec.positive].flatMap((b) => b.codes) : [])
-  const leftOut = divergingSpec ? q.options.filter((o) => !placed.has(o.code)) : []
-
-  if (groups && visibleGroups.length === 0) {
-    return <Text size="sm">모든 집단의 응답자가 적어서 집단별로는 보여 주지 않아요.</Text>
-  }
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
-      {legend ? (
-        // 넓은 화면에서는 범례를 와플 오른쪽에 세로로 두고, 좁으면 아래로 내린다. 와플이 혼자 있으면 오른쪽이 비어 보인다.
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-16) var(--spacing-32)', alignItems: 'center' }}>
-          <div ref={box} style={{ flex: '1 1 320px', maxWidth: WAFFLE_WIDTH }}>
-            <Chart definition={definition} height={boxWidth ? Math.round((boxWidth / WAFFLE_COLUMNS) * WAFFLE_ROWS) : height} ariaLabel={q.label} />
-          </div>
-          <ul style={{ flex: '1 1 220px', listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {legend.map((item) => (
-              <li key={item.name} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14, lineHeight: 1.5 }}>
-                {/* 이름이 두 줄로 넘어가도 색 표시는 첫 줄에 맞춘다 */}
-                <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 3, background: item.color, flexShrink: 0, marginTop: 6 }} />
-                {item.name}
-              </li>
-            ))}
-          </ul>
-        </div>
+      {isHeatmap(q) ? (
+        <Heatmap label={q.label} groups={visible.map(name)} lines={displayOptions(q).map((o) => ({ code: o.code, label: o.label, shares: visible.map((g) => g.shares[o.code] ?? 0) }))} />
       ) : (
-        <Chart definition={definition} height={height} ariaLabel={q.label} />
+        <StackedChart q={q} lines={visible.map((g) => ({ label: name(g), shares: g.shares }))} />
       )}
       {leftOut.length > 0 && (
         <Text size="sm" muted>
-          {leftOut.map((o) => (groups ? `‘${o.label}’` : `‘${o.label}’ ${percent(o.share)}`)).join(', ')}는 막대에 넣지 않았어요.
+          {leftOut.map((o) => `‘${o.label}’`).join(', ')}는 막대에 넣지 않았어요.
         </Text>
       )}
-      <HiddenGroups names={hiddenGroups} />
+      {hidden.length > 0 && (
+        <Text size="sm" muted>
+          {hidden.join(', ')} 집단은 응답자가 적어서 숨겼어요.
+        </Text>
+      )}
     </div>
   )
+}
+
+// 집단마다 한 막대에 쌓는 차트: 척도, 방향이 있는 문항, 순서 있는 단일 선택
+function StackedChart({ q, lines }: { q: QuestionStat; lines: { label: string; shares: GroupStat['shares'] }[] }) {
+  // 분기마다 데이터 모양이 달라서 정의 타입을 여기서 한 번 넓힌다
+  const { definition, height } = useMemo((): { definition: ChartDefinition<any, any, any>; height: number } => {
+    const diverging = DIVERGING[q.id]
+    if (diverging) return divergingStack(diverging, lines)
+    const bands = stackBands(q)
+    return bands ? stackedBars(bands, lines) : likertBars(q, lines)
+  }, [q, lines])
+  return <Chart definition={definition} height={height} ariaLabel={q.label} />
+}
+
+// 1~5점 척도. 3점 칸의 가운데를 0에 두고 양쪽으로 쌓는다.
+function likertBars(q: QuestionStat, lines: { label: string; shares: GroupStat['shares'] }[]): { definition: ChartDefinition<any, any, any>; height: number } {
+  const series = likertRows('', {}, q.scale).map((r) => r.series)
+  const rows = lines.flatMap((l) => likertRows(l.label, l.shares, q.scale))
+  return {
+    height: lines.length * 44 + 90,
+    definition: defineChart({
+      marks: [
+        barX(rows, { x: 'share', y: 'label', z: 'series', color: 'series', inset: 1, layout: stack({ order: series, anchor: { series: series[2], fraction: 0.5 } }) }),
+        text(likertLabels(rows), { x: 'at', y: 'label', key: (d) => `${d.label}:${d.series}`, text: (d) => percent(d.share), anchor: 'middle', fill: (d) => d.fill, fontSize: 12, fontWeight: 700 }),
+      ],
+      scales: {
+        x: { scale: likertDomain(rows), axis: { ticks: { format: (v: number) => percent(Math.abs(v)) } }, grid: true },
+        y: { scale: () => scaleBand<string>().padding(0.25) },
+      },
+      color: {
+        scale: scaleOrdinal<string, string>().domain(series).range(LIKERT),
+        legend: colorLegend({ placement: 'bottom', items: colorLegendItems({ justify: 'start', gap: 20 }) }),
+      },
+      tooltip: { use: tooltip, items: [{ channel: 'x', label: '비율', text: (p) => percent(Math.abs(p.datum.share)) }, 'group'] },
+    }),
+  }
 }
 
 // code 가 다른 두 문항을 가운데 0 에서 첫 문항은 왼쪽(주황), 둘째 문항은 오른쪽(보라)으로 뻗게 그린다.

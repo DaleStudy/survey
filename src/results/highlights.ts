@@ -2,15 +2,17 @@
 export interface Highlight {
   title: string
   text: string
-  // 근거 차트. 공유 차트 id(src/results/share.ts)와 같다. 숨긴 문항은 차트가 없어서 쓸 수 없다(highlights.test.ts).
-  chart: string
-  // 본문에 근거 차트 밖의 숫자가 있을 때 그 숫자를 막대 하나로 보여 준다. 본문 순서대로 근거 차트 위(lead)나 아래(follow)에 둔다.
-  lead?: HighlightBarRef
-  follow?: HighlightBarRef
+  // 카드에 크게 적는 비율: 문항 id 와 선택지 코드. 본문에도 같은 숫자가 있어야 한다(highlights.test.ts).
+  figure: OptionRef
 }
 
-// 문항 차트 id 와 그 문항의 선택지 코드. 없는 차트나 선택지는 쓸 수 없다(highlights.test.ts).
-export type HighlightBarRef = { chart: string; option: string }
+export type OptionRef = { question: string; option: string }
+
+// 첫 화면의 제목. "126명 중 113명이" 다음에 text 가 이어지고, 응답자마다 점을 하나씩 찍어 count 만큼 칠한다. dots 는 칠한 점의 설명이다.
+// 모든 응답자가 답한 문항만 쓸 수 있다. 없는 회차는 응답자 수만 적는다.
+export const HEADLINES: Record<string, OptionRef & { text: string; dots: string }> = {
+  '2026': { question: 'ai_frequency', option: 'daily', text: '매일 AI로 개발해요', dots: 'AI 코딩 도구를 매일 쓰는 사람' },
+}
 
 // 회차 ID → 핵심 인사이트
 export const HIGHLIGHTS: Record<string, Highlight[]> = {
@@ -19,25 +21,22 @@ export const HIGHLIGHTS: Record<string, Highlight[]> = {
     {
       title: 'AI가 코드 대부분을 써요',
       text: 'AI 코딩 도구를 매일 쓴다는 답이 90%였어요. AI 도구를 쓰는 사람 중 54%는 지난 한 달 동안 낸 코드의 90% 이상을 AI가 썼다고 답했어요.',
-      chart: 'ai_code_share',
-      // 90%는 응답자 전체, 54%는 AI 도구를 쓰는 사람 기준이라 두 숫자를 따로 보여 준다
-      lead: { chart: 'ai_frequency', option: 'daily' },
+      figure: { question: 'ai_code_share', option: '90_plus' },
     },
     {
       title: '빨라졌지만 검토할 코드도 늘었어요',
       text: 'AI 도구를 쓰고 나서 84%가 작업 속도가 빨라졌다고 했어요. 그런데 54%는 검토할 코드가 늘었고, 48%는 실력이 줄어드는 것 같다고 답했어요.',
-      chart: 'compare-ai',
+      figure: { question: 'ai_upsides', option: 'speed' },
     },
     {
       title: '절반이 AI가 바꿀 일자리를 고민해요',
       text: '요즘 커리어 고민으로 50%가 AI가 바꿀 일자리를 꼽았어요. 앞으로 1년 안에 일 대부분을 AI에게 맡기고 감독하게 될 것 같다는 답도 55%였어요.',
-      chart: 'career_concern',
-      follow: { chart: 'ai_outlook', option: 'delegate' },
+      figure: { question: 'career_concern', option: 'ai' },
     },
     {
       title: 'Rust를 써 보고 싶어 해요',
       text: '지난 1년 동안 가장 많이 쓴 언어는 TypeScript로, 36%였어요. Rust를 가장 많이 썼다는 사람은 4%였지만, 내년에 더 써 보고 싶은 언어로는 39%가 Rust를 골랐어요.',
-      chart: 'compare-language',
+      figure: { question: 'want_language', option: 'rust' },
     },
   ],
   // 예시 회차(scripts/sample-results.ts)의 가짜 응답으로 쓴 것
@@ -45,17 +44,17 @@ export const HIGHLIGHTS: Record<string, Highlight[]> = {
     {
       title: '가장 힘든 점은 연봉이에요',
       text: '일하는 곳에서 가장 힘든 점으로 41%가 연봉을 꼽았어요. 만족하는 점으로 연봉을 꼽은 사람은 21%였어요.',
-      chart: 'compare-workplace',
+      figure: { question: 'job_pain', option: 'pay' },
     },
     {
       title: 'AI가 쓴 코드를 검토하느라 바빠졌어요',
       text: 'AI 도구를 쓰고 나서 힘들어진 점으로 검토할 코드가 늘었다는 답이 29%로 가장 많았어요.',
-      chart: 'compare-ai',
+      figure: { question: 'ai_downsides', option: 'review' },
     },
     {
       title: '코딩 테스트를 1년에 6번 이상 봐요',
       text: '지난 1년 동안 채용 코딩 테스트를 6번 이상 봤다는 답이 41%로 가장 많았어요.',
-      chart: 'coding_test',
+      figure: { question: 'coding_test', option: '6_plus' },
     },
   ],
 }
