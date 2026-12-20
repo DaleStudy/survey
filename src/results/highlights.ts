@@ -36,7 +36,7 @@ export const HIGHLIGHTS: Record<string, Highlight[]> = {
     },
     {
       title: 'Rust를 써 보고 싶어 해요',
-      text: '지난 1년 동안 가장 많이 쓴 언어는 TypeScript(36%)였어요. Rust를 가장 많이 썼다는 사람은 4%였지만, 내년에 더 써 보고 싶은 언어로는 39%가 Rust를 골랐어요.',
+      text: '지난 1년 동안 가장 많이 쓴 언어는 TypeScript로, 36%였어요. Rust를 가장 많이 썼다는 사람은 4%였지만, 내년에 더 써 보고 싶은 언어로는 39%가 Rust를 골랐어요.',
       chart: 'compare-language',
     },
   ],
