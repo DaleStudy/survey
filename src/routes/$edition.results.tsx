@@ -400,7 +400,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
                     <SectionTitle id={`${sectionId}-title`} icon={sectionIcon(sectionId)}>
                       {section}
                     </SectionTitle>
-                    <TopicCards questions={questions.filter((q) => q.sectionId === sectionId)} lead={LEADS[result.edition]?.[sectionId]} breakdown={breakdown} edition={result.edition} total={result.total} />
+                    <TopicCards questions={questions.filter((q) => q.sectionId === sectionId)} lead={LEADS[result.edition]?.[sectionId]} breakdown={breakdown} edition={result.edition} />
                   </section>
                 ))}
               </div>
@@ -439,6 +439,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
                 <Text style={{ lineHeight: 1.75 }}>
                   온라인 익명 설문이에요. {fieldwork && `${fieldwork} `}
                   자발적으로 참여한 {result.total.toLocaleString()}명의 응답을 집계했어요. 결과는 응답자들의 경험을 보여 주며, 한국 개발자 전체를 대표하지는 않아요.
+                  해당하는 사람에게만 물은 문항도 있어서, 비율은 문항마다 답한 사람을 기준으로 계산했어요.
                   이름, 이메일, 로그인 정보는 수집하지 않았고 만 14세 이상만 참여했어요. 응답자가 적은 집단은 누군지 짐작할 수 없게 나눠 보기에서 숨겼어요.
                 </Text>
               </section>
@@ -469,14 +470,14 @@ const optionOf = (result: ResultSet, ref: OptionRef) => result.questions.find((q
 
 // 주제의 대표 문항을 크게 먼저 두고 나머지는 두 줄로 놓는다. 문항이 모두 같은 크기면 긴 페이지에서 어디를 볼지 알기 어렵다.
 // 접지는 않는다. 접으면 공유 링크와 페이지 안 찾기로 닿을 수 없고 덜 읽힌다.
-function TopicCards({ questions, lead, breakdown, edition, total }: { questions: QuestionStat[]; lead?: { question: string; figure: string }; breakdown?: Breakdown; edition: string; total: number }) {
+function TopicCards({ questions, lead, breakdown, edition }: { questions: QuestionStat[]; lead?: { question: string; figure: string }; breakdown?: Breakdown; edition: string }) {
   const first = questions.find((q) => q.id === lead?.question)
   const rest = questions.filter((q) => q !== first)
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)' }}>
-      {first && <QuestionResult q={first} breakdown={breakdown} edition={edition} figure={lead?.figure} total={total} />}
+      {first && <QuestionResult q={first} breakdown={breakdown} edition={edition} figure={lead?.figure} />}
       {rest.map((q) => (
-        <QuestionResult key={q.id} q={q} breakdown={breakdown} edition={edition} total={total} />
+        <QuestionResult key={q.id} q={q} breakdown={breakdown} edition={edition} />
       ))}
     </div>
   )

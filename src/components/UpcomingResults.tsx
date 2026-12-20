@@ -182,7 +182,7 @@ export function UpcomingResults({ edition: e }: { edition: Edition & { resultsAt
                 읽을 때 알아 두세요
               </Heading>
               <Text style={{ lineHeight: 1.75 }}>
-                스스로 참여한 분들의 답이라서 한국 개발자 전체를 그대로 대표하지는 않아요. 결과 화면에는 문항마다 몇 명이 답했는지 함께 적어요.
+                스스로 참여한 분들의 답이라서 한국 개발자 전체를 그대로 대표하지는 않아요. 해당하는 사람에게만 묻는 문항도 있어서, 비율은 문항마다 답한 사람을 기준으로 계산해요.
               </Text>
             </div>
           </div>
