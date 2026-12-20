@@ -40,6 +40,12 @@ const section: React.CSSProperties = { ...wrap, padding: '96px 24px', display: '
 const rule = '1px solid var(--colors-bg-neutral-hover)'
 const brandRule = '1px solid var(--colors-bg-brand-active)'
 
+// "이 설문을 하는 이유"의 배치. 넓은 화면은 그래프를 왼쪽에, 제목과 이유를 오른쪽에 둔다. 좁으면 제목, 그래프, 이유 순서로 쌓는다.
+const WHY_CSS = `
+.why { display: grid; grid-template: 'head' 'chart' 'reasons' / minmax(0, 1fr); gap: var(--spacing-32) var(--spacing-48); }
+@media (min-width: 960px) { .why { grid-template: 'chart head' auto 'chart reasons' 1fr / minmax(0, 1fr) minmax(0, 1fr); } }
+`
+
 // 다른 나라(보라)와 가장 뚜렷하게 갈리는 주황
 const KOREA_FILL = LIKERT[0]
 
@@ -128,20 +134,17 @@ function Landing() {
 
       <section id="why" aria-labelledby="why-title" style={{ borderTop: rule }}>
         <div style={section}>
-          {/* 넓은 화면은 그림을 왼쪽에 두고, 좁아서 쌓이면 제목이 먼저 나온다 */}
-          <div style={{ display: 'flex', flexFlow: 'row-reverse wrap', gap: 'var(--spacing-48)', alignItems: 'center' }}>
-            <div style={{ flex: '1 1 420px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)' }}>
+          <style>{WHY_CSS}</style>
+          <div className="why">
+            <div style={{ gridArea: 'head', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)' }}>
               <p style={eyebrow}>이 설문을 하는 이유</p>
               <Heading level={2} wordBreak="cjk" id="why-title" style={sectionTitle}>
                 Stack Overflow 설문에서 나라를 밝힌 {ANSWERED.toLocaleString()}명 중 한국 개발자는 {KOREA}명이었어요
               </Heading>
-              <Text size="lg" style={{ lineHeight: 1.7 }}>
-                글로벌 설문으로는 한국 개발자를 알 수 없어요.
-              </Text>
             </div>
             <div
               style={{
-                flex: '1 1 420px',
+                gridArea: 'chart',
                 minWidth: 0,
                 boxSizing: 'border-box',
                 display: 'flex',
@@ -153,7 +156,7 @@ function Landing() {
                 border: brandRule,
               }}
             >
-              <p style={{ margin: 0, fontSize: '0.9375rem', fontWeight: 600 }}>Stack Overflow 2025 설문조사에서 나라를 밝힌 개발자</p>
+              <p style={{ margin: 0, fontSize: '0.9375rem', fontWeight: 600 }}>2025년 나라별 응답자 비율</p>
               <p style={{ margin: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 'var(--spacing-12)' }}>
                 <span style={{ fontSize: '5rem', lineHeight: 1, fontWeight: 800, letterSpacing: '-0.04em', color: KOREA_FILL }}>
                   {KOREA}
@@ -161,7 +164,8 @@ function Landing() {
                 </span>
                 <span style={{ fontSize: '1.25rem' }}>/ {ANSWERED.toLocaleString()}명</span>
               </p>
-              <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)' }}>
+              {/* 오른쪽 글과 높이를 맞추느라 카드가 늘어나면 막대 사이를 고르게 벌린다 */}
+              <ul style={{ flex: 1, listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 'var(--spacing-12)' }}>
                 {COUNTRIES.map((c) => {
                   const korea = c.name === '한국'
                   return (
@@ -177,17 +181,17 @@ function Landing() {
                 })}
               </ul>
             </div>
+            <ul style={{ gridArea: 'reasons', listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-24)' }}>
+              {REASONS.map((r) => (
+                <li key={r.title} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)', paddingTop: 'var(--spacing-24)', borderTop: rule }}>
+                  <Heading level={3} size={5} wordBreak="cjk">
+                    {r.title}
+                  </Heading>
+                  <Text style={{ lineHeight: 1.7, textWrap: 'pretty' }}>{r.body}</Text>
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))', gap: 'var(--spacing-20)' }}>
-            {REASONS.map((r) => (
-              <li key={r.title} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)', padding: 28, borderRadius: 'var(--radii-lg)', border: rule }}>
-                <Heading level={3} size={5} wordBreak="cjk">
-                  {r.title}
-                </Heading>
-                <Text style={{ lineHeight: 1.7, textWrap: 'pretty' }}>{r.body}</Text>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 
