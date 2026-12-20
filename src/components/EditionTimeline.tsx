@@ -23,7 +23,7 @@ export function EditionTimeline() {
         const result = publishedResult(e.id)
         const open = e.survey && !isClosed(e)
         const period = e.opensAt && e.closesAt ? `${koDate(e.opensAt)} – ${koDate(e.closesAt)}` : undefined
-        const status = result ? `${result.total.toLocaleString()}명 참여 · 결과 공개` : open ? '응답을 받고 있어요' : e.resultsAt ? `${koDate(e.resultsAt)}에 결과 공개` : '결과를 준비하고 있어요'
+        const status = result ? '결과 공개' : open ? '응답을 받고 있어요' : e.resultsAt ? `${koDate(e.resultsAt)}에 결과 공개` : '결과를 준비하고 있어요'
         return (
           <li key={e.id} style={item}>
             <span aria-hidden="true" style={{ ...dot, background: 'var(--colors-bg-solid-brand)' }} />
