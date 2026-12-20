@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { RESULTS, SAMPLE_RESULTS } from '.'
-import { HEADLINES, HIGHLIGHTS } from './highlights'
+import { HEADLINES, HIGHLIGHTS, headlineOf } from './highlights'
 
 describe('핵심 인사이트', () => {
   const entries = { ...RESULTS, ...SAMPLE_RESULTS }
@@ -16,12 +16,19 @@ describe('핵심 인사이트', () => {
     })
   }
 
-  for (const [edition, headline] of Object.entries(HEADLINES)) {
-    test(`${edition}: 첫 화면의 제목은 모든 응답자가 답한 문항으로 쓴다`, async () => {
-      const { questions, total } = await entries[edition].load()
-      const q = questions.find((x) => x.id === headline.question)!
-      expect(q.answered).toBe(total)
-      expect(q.options.map((o) => o.code)).toContain(headline.option)
+  for (const edition of Object.keys(HEADLINES)) {
+    test(`${edition}: 첫 화면의 제목은 공개하는 집단의 비율이고, "10명 중 몇 명"이 실제 비율과 1%p 넘게 다르지 않다`, async () => {
+      const result = await entries[edition].load()
+      const { by, question, group, share, outOfTen } = headlineOf(result)!
+      expect(result.breakdowns.find((b) => b.id === by)!.questions[question].find((g) => g.group === group)!.hidden).toBe(false)
+      expect(Math.abs(share - outOfTen / 10)).toBeLessThan(0.01)
     })
   }
+
+  test('2026: 제목 아래 문장의 숫자는 현업 개발자의 답에서 채운다', async () => {
+    const { context } = headlineOf(await RESULTS['2026'].load())!
+    // 현업 96명. 지금: 중소기업 29명 + 스타트업 27명. 다음: 중소기업 0명 + 스타트업 6명 + 남고 싶어요 10명
+    expect(context).toContain('58%가')
+    expect(context).toContain('17%예요')
+  })
 })

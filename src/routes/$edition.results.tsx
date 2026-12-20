@@ -1,8 +1,8 @@
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { Heading, Icon, Tag, Text } from 'daleui'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { findEdition } from '@/editions'
-import { ctaLink, eyebrow, gradientText, heroFrame, heroImage, heroTitle } from '@/lib/brand'
+import { findEdition, shortTitle } from '@/editions'
+import { RESULTS_IMAGE, ctaLink, eyebrow, gradientText, heroFrame, heroImage, heroTitle } from '@/lib/brand'
 import { SITE_URL, ogImage } from '@/lib/og'
 import { koDate } from '@/lib/date'
 import { keepTogether } from '@/lib/text'
@@ -15,12 +15,9 @@ import { sectionIcon } from '@/questions/sectionIcons'
 import { publishedResult } from '@/results'
 import { type Breakdown, type QuestionStat, type ResultSet, shownBreakdowns } from '@/results/aggregate'
 import { comparisonViews } from '@/results/comparisons'
-import { HEADLINES, HIGHLIGHTS, type Highlight, type OptionRef } from '@/results/highlights'
+import { HEADLINES, HIGHLIGHTS, type Highlight, type OptionRef, headlineOf } from '@/results/highlights'
 import { availableMetrics } from '@/results/position'
 import { LEADS } from '@/results/summaries'
-
-// 결과 화면 머리의 일러스트이자 공유 미리보기 이미지(scripts/type-images.ts 의 results)
-const RESULTS_IMAGE = '/types/results.jpg'
 
 // 화면은 집계(src/results/<회차>.json)만 읽는다. 원본 응답은 여기로 오지 않는다.
 // 집계가 아직 없으면 공개일과 분석 방법을 알리는 예고 화면을 보여 준다.
@@ -30,14 +27,15 @@ export const Route = createFileRoute('/$edition/results')({
     const edition = findEdition(params.edition)
     if (!edition) throw notFound()
     const entry = publishedResult(params.edition)
-    if (entry) return { kind: 'result' as const, title: edition.title, result: await entry.load() }
+    if (entry) return { kind: 'result' as const, title: shortTitle(edition), result: await entry.load() }
     if (!edition.survey || !edition.resultsAt) throw notFound()
-    return { kind: 'upcoming' as const, title: edition.title, edition: { ...edition, resultsAt: edition.resultsAt } }
+    return { kind: 'upcoming' as const, title: shortTitle(edition), edition: { ...edition, resultsAt: edition.resultsAt } }
   },
   head: ({ loaderData, params }) => {
     if (!loaderData) return { meta: [{ title: '결과' }] }
     const title = `${loaderData.title} 결과`
     const description = loaderData.kind === 'result' ? describe(loaderData.result) : `${koDate(loaderData.edition.resultsAt)}에 공개해요. 한국 개발자의 일과 커리어를 물은 답을 누구나 볼 수 있어요.`
+    const image = (loaderData.kind === 'result' && HEADLINES[loaderData.result.edition]?.image) || { src: RESULTS_IMAGE, alt: '개발자들이 벽에 붙은 차트를 공개하며 함께 기뻐하는 그림' }
     return {
       meta: [
         { title },
@@ -48,7 +46,7 @@ export const Route = createFileRoute('/$edition/results')({
         { property: 'og:type', content: 'website' },
         { property: 'og:locale', content: 'ko_KR' },
         { property: 'og:site_name', content: '달레 스터디 개발자 설문조사' },
-        ...ogImage(RESULTS_IMAGE, '개발자들이 벽에 붙은 차트를 공개하며 함께 기뻐하는 그림'),
+        ...ogImage(image.src, image.alt),
       ],
     }
   },
@@ -57,10 +55,9 @@ export const Route = createFileRoute('/$edition/results')({
 
 // 공유 미리보기와 검색 결과에 나오는 설명. 첫 화면의 제목과 같은 문장으로 시작한다.
 function describe(result: ResultSet): string {
-  const headline = HEADLINES[result.edition]
-  const total = `한국 개발자 ${result.total.toLocaleString()}명`
-  const lead = headline ? `${total} 중 ${optionOf(result, headline).count.toLocaleString()}명이 ${headline.text}.` : `${total}이 답했어요.`
-  return `${lead} 연봉부터 커리어 고민, AI 활용까지 차트로 보고 나와 비교해 보세요.`
+  const headline = headlineOf(result)
+  const lead = headline ? `${headline.who} 10명 중 단 ${headline.outOfTen}명만 ${headline.text}. ` : ''
+  return `${lead}한국 개발자 ${result.total.toLocaleString()}명의 연봉, 커리어 고민, AI 활용을 차트로 보고 나와 비교해 보세요.`
 }
 
 function ResultsPage() {
@@ -193,11 +190,6 @@ const RESULTS_CSS = `
 .r-by-label { flex: none; }
 .r-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--spacing-16); }
 .r-highlight { display: flex; flex-direction: column; gap: var(--spacing-12); padding: 24px; border: 1px solid var(--colors-bg-neutral-hover); border-radius: var(--radii-lg); }
-.r-dots { display: grid; grid-template-columns: repeat(42, minmax(0, 1fr)); gap: clamp(4px, 0.7vw, 8px); }
-.r-dots > span { aspect-ratio: 1; border-radius: 50%; }
-/* 강제 색상 모드는 배경색을 지워서 점이 사라진다 */
-@media (forced-colors: active) { .r-dots > span { forced-color-adjust: none; } }
-@media (max-width: 600px) { .r-dots { grid-template-columns: repeat(21, minmax(0, 1fr)); } }
 .r-body { border-top: 1px solid var(--colors-bg-neutral-hover); }
 /* 목차로 옮겨 갔을 때 위에 붙는 줄에 제목이 가리지 않게 한다. 주제 묶음에서는 나눠 보기까지 붙어 있다. */
 .r-anchor { scroll-margin-top: 24px; }
@@ -284,8 +276,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
   const sections = [...new Map(questions.map((q) => [q.sectionId, q.section]))]
   const comparisons = useMemo(() => comparisonViews(result), [result])
   const highlights = HIGHLIGHTS[result.edition] ?? []
-  const headline = HEADLINES[result.edition]
-  const counted = headline && optionOf(result, headline).count
+  const headline = headlineOf(result)
   const edition = findEdition(result.edition)
   const fieldwork =
     edition?.opensAt && edition.closesAt && edition.recruitedVia
@@ -329,21 +320,23 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
           </Link>
           {/* 넓은 화면은 제목 옆에 그림을 두고, 좁으면 그림이 버튼 아래로 내려간다 */}
           <div style={{ width: '100%', display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-32) var(--spacing-40)', alignItems: 'center' }}>
-            <div style={{ flex: '1 1 420px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)', alignItems: 'flex-start' }}>
+            <div style={{ flex: '1 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)', alignItems: 'flex-start' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)' }}>
                 <p style={eyebrow}>{title} 결과</p>
-                <Heading level={1} wordBreak="cjk" style={heroTitle}>
+                <Heading level={1} wordBreak="cjk" style={headline ? { ...heroTitle, fontSize: 'clamp(1.5rem, 8vw - 0.1rem, 3.25rem)' } : heroTitle}>
                   {headline ? (
                     <>
-                      {result.total.toLocaleString()}명 중 <span style={gradientText}>{counted!.toLocaleString()}명</span>이<br />
+                      {headline.who} 10명 중 <span style={{ ...gradientText, whiteSpace: 'nowrap' }}>단 {headline.outOfTen}명만</span>
+                      <br />
                       {headline.text}
                     </>
                   ) : (
                     `한국 개발자 ${result.total.toLocaleString()}명이 답한 ${result.edition.slice(0, 4)}년`
                   )}
                 </Heading>
-                <Text size="lg" style={{ maxWidth: 520, lineHeight: 1.7 }}>
-                  한국 개발자에게 일과 커리어를 물었어요. {questions.length}문항의 답을 주제 {sections.length}가지로 정리했어요.
+                {headline && <Text size="lg" style={{ maxWidth: 520, lineHeight: 1.7, textWrap: 'pretty' }}>{keepTogether(headline.context)}</Text>}
+                <Text size={headline ? 'sm' : 'lg'} muted={!!headline} style={{ maxWidth: 520, lineHeight: 1.7, textWrap: 'pretty' }}>
+                  한국 개발자 {result.total.toLocaleString()}명에게 물은 {questions.length}문항의 답을 주제 {sections.length}가지로 정리했어요.
                 </Text>
               </div>
               {(highlights.length > 0 || canCompare) && (
@@ -362,11 +355,10 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
               )}
             </div>
             {/* 첫 화면에서 가장 큰 그림이라 먼저 받는다(LCP) */}
-            <figure style={{ ...heroFrame, flex: '1 1 420px', minWidth: 0 }}>
-              <img src={RESULTS_IMAGE} alt="" width={1200} height={630} fetchPriority="high" style={heroImage} />
+            <figure style={{ ...heroFrame, flex: '1 1 400px', minWidth: 0 }}>
+              <img src={headline?.image.src ?? RESULTS_IMAGE} alt={headline?.image.alt ?? ''} width={1200} height={630} fetchPriority="high" style={heroImage} />
             </figure>
           </div>
-          {headline && <Dots total={result.total} count={counted!} label={headline.dots} />}
         </section>
 
         <TocTabs items={toc} active={active} />
@@ -474,22 +466,6 @@ const secondaryLink: React.CSSProperties = {
 }
 
 const optionOf = (result: ResultSet, ref: OptionRef) => result.questions.find((q) => q.id === ref.question)!.options.find((o) => o.code === ref.option)!
-
-// 응답자마다 점 하나. 제목의 "126명 중 113명"이 얼마나 되는지 눈으로 보여 준다.
-function Dots({ total, count, label }: { total: number; count: number; label: string }) {
-  return (
-    <figure style={{ width: '100%', margin: 'var(--spacing-8) 0 0', display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)' }}>
-      <div aria-hidden="true" className="r-dots">
-        {Array.from({ length: total }, (_, i) => (
-          <span key={i} style={{ background: i < count ? 'var(--colors-bg-solid-brand)' : 'var(--colors-bg-neutral-active)' }} />
-        ))}
-      </div>
-      <figcaption>
-        <Text size="sm">점 하나가 응답자 한 명이에요. 보라색 점은 {label}이에요.</Text>
-      </figcaption>
-    </figure>
-  )
-}
 
 // 주제의 대표 문항을 크게 먼저 두고 나머지는 두 줄로 놓는다. 문항이 모두 같은 크기면 긴 페이지에서 어디를 볼지 알기 어렵다.
 // 접지는 않는다. 접으면 공유 링크와 페이지 안 찾기로 닿을 수 없고 덜 읽힌다.
