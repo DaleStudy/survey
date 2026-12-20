@@ -2,22 +2,22 @@ import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { Heading, Icon, Tag, Text } from 'daleui'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { findEdition } from '@/editions'
-import { ctaLink, eyebrow, heroImage } from '@/lib/brand'
+import { ctaLink, eyebrow, gradientText, heroFrame, heroImage, heroTitle } from '@/lib/brand'
 import { ogImage } from '@/lib/og'
 import { koDate } from '@/lib/date'
-import { keepPercent } from '@/lib/text'
+import { keepTogether } from '@/lib/text'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
-import { HighlightBar, HighlightChart } from '@/components/HighlightChart'
 import { MyPosition } from '@/components/MyPosition'
-import { ComparisonResult, QuestionResult } from '@/components/ResultCards'
+import { BigPercent, ComparisonResult, QuestionResult } from '@/components/ResultCards'
 import { UpcomingResults } from '@/components/UpcomingResults'
 import { sectionIcon } from '@/questions/sectionIcons'
 import { publishedResult } from '@/results'
-import { type Breakdown, type ResultSet, shownBreakdowns } from '@/results/aggregate'
+import { type Breakdown, type QuestionStat, type ResultSet, shownBreakdowns } from '@/results/aggregate'
 import { comparisonViews } from '@/results/comparisons'
-import { HIGHLIGHTS, type Highlight } from '@/results/highlights'
+import { HEADLINES, HIGHLIGHTS, type Highlight, type OptionRef } from '@/results/highlights'
 import { availableMetrics } from '@/results/position'
+import { LEADS } from '@/results/summaries'
 
 // 결과 화면 머리의 일러스트이자 공유 미리보기 이미지(scripts/type-images.ts 의 results)
 const RESULTS_IMAGE = '/types/results.jpg'
@@ -174,6 +174,13 @@ const RESULTS_CSS = `
 .r-topics > section + section { margin-top: 16px; }
 .r-by { position: sticky; top: 0; z-index: 1; display: flex; gap: var(--spacing-12); align-items: center; justify-content: space-between; padding: var(--spacing-12) 0; border-bottom: 1px solid var(--colors-bg-neutral-hover); background: var(--colors-app-bg); }
 .r-by-label { flex: none; }
+.r-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--spacing-16); }
+.r-highlight { display: flex; flex-direction: column; gap: var(--spacing-12); padding: 24px; border: 1px solid var(--colors-bg-neutral-hover); border-radius: var(--radii-lg); }
+.r-dots { display: grid; grid-template-columns: repeat(42, minmax(0, 1fr)); gap: clamp(4px, 0.7vw, 8px); }
+.r-dots > span { aspect-ratio: 1; border-radius: 50%; }
+/* 강제 색상 모드는 배경색을 지워서 점이 사라진다 */
+@media (forced-colors: active) { .r-dots > span { forced-color-adjust: none; } }
+@media (max-width: 600px) { .r-dots { grid-template-columns: repeat(21, minmax(0, 1fr)); } }
 .r-body { border-top: 1px solid var(--colors-bg-neutral-hover); }
 /* 목차로 옮겨 갔을 때 위에 붙는 줄에 제목이 가리지 않게 한다. 주제 묶음에서는 나눠 보기까지 붙어 있다. */
 .r-anchor { scroll-margin-top: 24px; }
@@ -260,13 +267,13 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
   const sections = [...new Map(questions.map((q) => [q.sectionId, q.section]))]
   const comparisons = useMemo(() => comparisonViews(result), [result])
   const highlights = HIGHLIGHTS[result.edition] ?? []
+  const headline = HEADLINES[result.edition]
+  const counted = headline && optionOf(result, headline).count
   const edition = findEdition(result.edition)
   const fieldwork =
     edition?.opensAt && edition.closesAt && edition.recruitedVia
       ? `${koDate(edition.opensAt, true)}부터 ${koDate(edition.closesAt)}까지 ${edition.recruitedVia}에 공유해 모집했어요.`
       : undefined
-  // 머리의 숫자 카드에 적는 조사 기간(11. 16.–12. 13.)
-  const period = edition?.opensAt && edition.closesAt ? `${shortDay(edition.opensAt)}–${shortDay(edition.closesAt)}` : undefined
   // 비교할 수 있는 항목이 없으면(문항을 숨겼거나 답한 사람이 적으면) 나와 비교하기를 두지 않는다
   const canCompare = availableMetrics(result).length > 0
   const toc: TocItem[][] = [
@@ -303,16 +310,23 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
           <Link to="/results" style={{ display: 'inline-flex', gap: 'var(--spacing-4)', alignItems: 'center', minHeight: 32, color: 'inherit', fontWeight: 500, textDecoration: 'none' }}>
             <Icon name="chevronLeft" size="sm" /> 모든 회차 결과
           </Link>
-          {/* 넓은 화면은 제목 옆에 그림을 두고, 좁으면 그림이 숫자 아래로 내려간다 */}
-          <div style={{ width: '100%', display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-32)', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ flex: '1 1 420px', display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)', alignItems: 'flex-start' }}>
+          {/* 넓은 화면은 제목 옆에 그림을 두고, 좁으면 그림이 버튼 아래로 내려간다 */}
+          <div style={{ width: '100%', display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-32) var(--spacing-40)', alignItems: 'center' }}>
+            <div style={{ flex: '1 1 420px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)', alignItems: 'flex-start' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)' }}>
                 <p style={eyebrow}>{title} 결과</p>
-                <Heading level={1} wordBreak="cjk" style={{ fontSize: 'clamp(2rem, 2.5vw + 1.25rem, 3rem)', lineHeight: 1.2, fontWeight: 800, letterSpacing: '-0.03em', textWrap: 'balance' }}>
-                  한국 개발자 {result.total.toLocaleString()}명이 답한 {result.edition.slice(0, 4)}년
+                <Heading level={1} wordBreak="cjk" style={heroTitle}>
+                  {headline ? (
+                    <>
+                      {result.total.toLocaleString()}명 중 <span style={gradientText}>{counted!.toLocaleString()}명</span>이<br />
+                      {headline.text}
+                    </>
+                  ) : (
+                    `한국 개발자 ${result.total.toLocaleString()}명이 답한 ${result.edition.slice(0, 4)}년`
+                  )}
                 </Heading>
                 <Text size="lg" style={{ maxWidth: 520, lineHeight: 1.7 }}>
-                  응답을 주제별로 정리하고{highlights.length > 0 && `, 눈에 띄는 결과 ${highlights.length}가지를 먼저 골랐`}어요. 내 답이 응답자 가운데 어디쯤인지도 비교해 볼 수 있어요.
+                  한국 개발자에게 일과 커리어를 물었어요. {questions.length}문항의 답을 주제 {sections.length}가지로 정리했어요.
                 </Text>
               </div>
               {(highlights.length > 0 || canCompare) && (
@@ -331,15 +345,11 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
               )}
             </div>
             {/* 첫 화면에서 가장 큰 그림이라 먼저 받는다(LCP) */}
-            <img src={RESULTS_IMAGE} alt="" width={1200} height={630} fetchPriority="high" style={{ ...heroImage, flex: '1 1 360px', minWidth: 0, maxWidth: 520 }} />
+            <figure style={{ ...heroFrame, flex: '1 1 420px', minWidth: 0 }}>
+              <img src={RESULTS_IMAGE} alt="" width={1200} height={630} fetchPriority="high" style={heroImage} />
+            </figure>
           </div>
-          {/* 숫자 카드는 글과 그림 아래에 한 줄로. 좁으면 두 줄로 나뉜다. */}
-          <dl style={{ width: '100%', margin: 'var(--spacing-8) 0 0', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 'var(--spacing-12)' }}>
-            <Figure label="응답자" value={`${result.total.toLocaleString()}명`} brand />
-            <Figure label="문항" value={`${questions.length}개`} />
-            <Figure label="주제" value={`${sections.length}가지`} />
-            {period && <Figure label="조사 기간" value={period} />}
-          </dl>
+          {headline && <Dots total={result.total} count={counted!} label={headline.dots} />}
         </section>
 
         <TocTabs items={toc} active={active} />
@@ -360,7 +370,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
                   <SectionTitle id="me-title" icon="user">
                     나와 비교하기
                   </SectionTitle>
-                  <div style={{ padding: 'clamp(16px, 4vw, 28px)', borderRadius: 'var(--radii-lg)', border: '1px solid var(--colors-bg-neutral-hover)' }}>
+                  <div style={{ padding: 'clamp(16px, 4vw, 28px)', borderRadius: 'var(--radii-lg)', background: 'var(--colors-bg-brand)', border: '1px solid var(--colors-bg-brand-active)' }}>
                     <MyPosition result={result} />
                   </div>
                 </section>
@@ -381,11 +391,7 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
                     <SectionTitle id={`${sectionId}-title`} icon={sectionIcon(sectionId)}>
                       {section}
                     </SectionTitle>
-                    {questions
-                      .filter((q) => q.sectionId === sectionId)
-                      .map((q) => (
-                        <QuestionResult key={q.id} q={q} breakdown={breakdown} edition={result.edition} />
-                      ))}
+                    <TopicCards questions={questions.filter((q) => q.sectionId === sectionId)} lead={LEADS[result.edition]?.[sectionId]} breakdown={breakdown} edition={result.edition} />
                   </section>
                 ))}
               </div>
@@ -436,7 +442,6 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
   )
 }
 
-const rule = '1px solid var(--colors-bg-neutral-hover)'
 
 // 머리에서 주 버튼(ctaLink) 옆에 두는 보조 링크
 const secondaryLink: React.CSSProperties = {
@@ -451,10 +456,38 @@ const secondaryLink: React.CSSProperties = {
   textDecoration: 'none',
 }
 
-// 날짜(2026-11-16 또는 ISO 시각)를 한국 시간 "11. 16." 으로
-const shortDay = (iso: string) => {
-  const [, m, d] = new Date(iso.length === 10 ? `${iso}T00:00:00+09:00` : iso).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }).split('-')
-  return `${Number(m)}. ${Number(d)}.`
+const optionOf = (result: ResultSet, ref: OptionRef) => result.questions.find((q) => q.id === ref.question)!.options.find((o) => o.code === ref.option)!
+
+// 응답자마다 점 하나. 제목의 "126명 중 113명"이 얼마나 되는지 눈으로 보여 준다.
+function Dots({ total, count, label }: { total: number; count: number; label: string }) {
+  return (
+    <figure style={{ width: '100%', margin: 'var(--spacing-8) 0 0', display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)' }}>
+      <div aria-hidden="true" className="r-dots">
+        {Array.from({ length: total }, (_, i) => (
+          <span key={i} style={{ background: i < count ? 'var(--colors-bg-solid-brand)' : 'var(--colors-bg-neutral-active)' }} />
+        ))}
+      </div>
+      <figcaption>
+        <Text size="sm">점 하나가 응답자 한 명이에요. 보라색 점은 {label}이에요.</Text>
+      </figcaption>
+    </figure>
+  )
+}
+
+// 주제의 대표 문항을 크게 먼저 두고 나머지는 두 줄로 놓는다. 문항이 모두 같은 크기면 긴 페이지에서 어디를 볼지 알기 어렵다.
+// 접지는 않는다. 접으면 공유 링크와 페이지 안 찾기로 닿을 수 없고 덜 읽힌다.
+function TopicCards({ questions, lead, breakdown, edition }: { questions: QuestionStat[]; lead?: { question: string; figure: string }; breakdown?: Breakdown; edition: string }) {
+  const first = questions.find((q) => q.id === lead?.question)
+  const rest = questions.filter((q) => q !== first)
+  return (
+    <div className="r-cards">
+      {first && <QuestionResult q={first} breakdown={breakdown} edition={edition} wide figure={lead?.figure} />}
+      {/* 홀수로 남는 마지막 카드는 한 줄을 다 써서 옆을 비우지 않는다 */}
+      {rest.map((q, i) => (
+        <QuestionResult key={q.id} q={q} breakdown={breakdown} edition={edition} wide={rest.length % 2 === 1 && i === rest.length - 1} />
+      ))}
+    </div>
+  )
 }
 
 function SectionTitle({ id, icon, children }: { id: string; icon: React.ComponentProps<typeof Icon>['name']; children: React.ReactNode }) {
@@ -480,146 +513,26 @@ function SectionTitle({ id, icon, children }: { id: string; icon: React.Componen
   )
 }
 
-// 인사이트마다 근거 차트의 줄 몇 개를 작게 그린다(HighlightChart). 원래 차트로 가는 링크는 두지 않는다. 더 볼 것이 적은데 긴 페이지 아래로 옮겨 가 읽던 흐름이 끊긴다.
-// 넓은 화면은 두 줄로 펼치고, 좁은 화면은 옆으로 넘기는 카드로 바꾼다(HIGHLIGHTS_CSS).
-// 저절로 넘어가지는 않는다. 첫 장 말고는 잘 안 보이고, 화면 낭독기로 읽기도 어렵다.
-const HIGHLIGHTS_CSS = `
-.hl-list { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-16); }
-.hl-dots { display: none; }
-.hl-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (max-width: 720px) {
-  /* 끝에서 더 밀어도 페이지가 움직이거나 뒤로 가기가 시작되지 않게 가로축만 가둔다(세로 스크롤은 페이지로 넘긴다) */
-  .hl-list { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -24px; padding: 0 24px; scroll-padding-inline: 24px; touch-action: manipulation; }
-  .hl-list > li { flex: 0 0 86%; scroll-snap-align: start; }
-  .hl-dots { display: flex; justify-content: center; gap: 8px; }
-  .hl-dots button { touch-action: manipulation; }
-  .hl-dots button:focus-visible, .hl-list:focus-visible { outline: 2px solid var(--colors-fg-brand); outline-offset: 2px; border-radius: 6px; }
-}
-`
-
+// 인사이트마다 근거가 되는 비율 하나를 크게 적는다. 원래 차트로 가는 링크는 두지 않는다. 더 볼 것이 적은데 긴 페이지 아래로 옮겨 가 읽던 흐름이 끊긴다.
 function Highlights({ highlights, result }: { highlights: Highlight[]; result: ResultSet }) {
-  const list = useRef<HTMLOListElement>(null)
-  const [current, setCurrent] = useState(0)
-  // 좁은 화면에서만 옆으로 넘긴다. 그때만 목록에 키보드 초점을 줘서 화살표로 넘길 수 있게 한다.
-  const [scrollable, setScrollable] = useState(false)
-  // 넘기기를 마친 뒤 화면 낭독기에 읽어 줄 위치. 처음 그릴 때는 비워 둔다.
-  const [status, setStatus] = useState('')
-  useEffect(() => {
-    const el = list.current
-    if (!el) return
-    const measure = () => setScrollable(el.scrollWidth > el.clientWidth)
-    measure()
-    const resize = new ResizeObserver(measure)
-    resize.observe(el)
-    // 손을 뗀 뒤 멈춘 카드를 알린다. scrollend 가 없는 브라우저는 마지막 scroll 뒤 잠깐 기다린다.
-    let settled = 0
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const settle = () => {
-      const left = el.scrollLeft
-      const cards = [...el.children] as HTMLElement[]
-      const i = cards.reduce((best, c, k) => (Math.abs(c.offsetLeft - el.offsetLeft - 24 - left) < Math.abs(cards[best].offsetLeft - el.offsetLeft - 24 - left) ? k : best), 0)
-      if (i !== settled) setStatus(`${cards.length}개 중 ${i + 1}번째 인사이트`)
-      settled = i
-    }
-    const onScroll = () => {
-      clearTimeout(timer)
-      timer = setTimeout(settle, 150)
-    }
-    const native = 'onscrollend' in window
-    if (native) el.addEventListener('scrollend', settle)
-    else el.addEventListener('scroll', onScroll)
-    return () => {
-      resize.disconnect()
-      clearTimeout(timer)
-      el.removeEventListener('scrollend', settle)
-      el.removeEventListener('scroll', onScroll)
-    }
-  }, [])
-  // 좁은 화면에서 지금 보이는 카드. 아래 점이 따라간다.
-  useEffect(() => {
-    const el = list.current
-    if (!el) return
-    // 넓은 화면에서는 네 장이 다 보인다. 폭이 줄면 사라진 카드만 알려 오므로, 보이는 카드를 모아 두고 그중 첫 장을 고른다.
-    // isIntersecting 은 가장자리만 걸친 옆 카드에도 참인 브라우저가 있어서 보이는 비율로 가른다.
-    const ENOUGH = 0.6
-    const seen = new Set<number>()
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) seen[e.intersectionRatio >= ENOUGH ? 'add' : 'delete'](Number((e.target as HTMLElement).dataset.index))
-        if (seen.size) setCurrent(Math.min(...seen))
-      },
-      { root: el, threshold: ENOUGH },
-    )
-    for (const li of el.children) observer.observe(li)
-    return () => observer.disconnect()
-  }, [])
-  const go = (i: number) => {
-    const li = list.current?.children[i] as HTMLElement | undefined
-    // 움직임 줄이기를 켠 사람에게는 부드럽게 넘기지 않는다
-    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
-    if (li && list.current) list.current.scrollTo({ left: li.offsetLeft - list.current.offsetLeft - 24, behavior })
-  }
   return (
     <section id="highlights" aria-labelledby="highlights-title" tabIndex={-1} className="r-anchor" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)' }}>
-      <style>{HIGHLIGHTS_CSS}</style>
       <SectionTitle id="highlights-title" icon="sparkles">
         핵심 인사이트
       </SectionTitle>
-      <ol ref={list} className="hl-list" aria-labelledby="highlights-title" tabIndex={scrollable ? 0 : undefined}>
-        {highlights.map((h, i) => (
-          <li key={h.title} data-index={i} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)', padding: 24, borderRadius: 'var(--radii-lg)', border: rule, background: 'var(--colors-app-bg)' }}>
-            {/* 인사이트를 먼저 읽고 근거 막대를 본다 */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
-              <Heading level={3} size={5} wordBreak="cjk" style={{ fontSize: '1.125rem', lineHeight: 1.5 }}>
-                <span style={{ color: 'var(--colors-fg-brand)', marginRight: 8 }}>{String(i + 1).padStart(2, '0')}</span>
+      <ol className="r-cards" style={{ margin: 0, padding: 0, listStyle: 'none' }}>
+        {highlights.map((h) => (
+          <li key={h.title} className="r-highlight">
+            <BigPercent>{`${Math.round(optionOf(result, h.figure).share * 100)}%`}</BigPercent>
+            <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
+              <Heading level={3} size={5} wordBreak="cjk" style={{ fontSize: '1.1875rem', lineHeight: 1.45, fontWeight: 700 }}>
                 {h.title}
               </Heading>
-              <Text style={{ lineHeight: 1.75 }}>{keepPercent(h.text)}</Text>
+              <Text style={{ lineHeight: 1.7 }}>{keepTogether(h.text)}</Text>
             </div>
-            {h.lead && <HighlightBar result={result} bar={h.lead} />}
-            <HighlightChart result={result} chart={h.chart} />
-            {h.follow && <HighlightBar result={result} bar={h.follow} />}
           </li>
         ))}
       </ol>
-      <p className="hl-status" role="status">
-        {status}
-      </p>
-      <div className="hl-dots" role="group" aria-label="인사이트 고르기">
-        {highlights.map((h, i) => (
-          <button
-            key={h.title}
-            type="button"
-            aria-label={`${i + 1}번째 인사이트 보기`}
-            aria-current={i === current ? 'true' : undefined}
-            onClick={() => go(i)}
-            style={{ width: 24, height: 24, padding: 0, border: 0, background: 'transparent', cursor: 'pointer', display: 'grid', placeItems: 'center' }}
-          >
-            <span style={{ width: i === current ? 20 : 8, height: 8, borderRadius: 4, background: i === current ? 'var(--colors-fg-brand)' : 'var(--colors-bg-neutral-active)', transition: 'width 0.2s' }} />
-          </button>
-        ))}
-      </div>
     </section>
-  )
-}
-
-function Figure({ label, value, brand }: { label: string; value: string; brand?: boolean }) {
-  return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 2,
-        padding: '16px 20px',
-        borderRadius: 12,
-        background: brand ? 'var(--colors-bg-brand)' : undefined,
-        border: `1px solid ${brand ? 'var(--colors-bg-brand-active)' : 'var(--colors-bg-neutral-hover)'}`,
-      }}
-    >
-      <dt style={{ fontSize: 14, fontWeight: 600, color: 'var(--colors-fg-neutral-placeholder)' }}>{label}</dt>
-      <dd style={{ margin: 0, fontSize: 'clamp(1.375rem, 1.5vw + 1rem, 1.875rem)', fontWeight: 800, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', color: brand ? 'var(--colors-fg-brand)' : 'var(--colors-fg-neutral-active)' }}>
-        {value}
-      </dd>
-    </div>
   )
 }
