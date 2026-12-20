@@ -313,7 +313,7 @@ const isHeatmap = (q: QuestionStat) => q.type !== 'scale' && !DIVERGING[q.id] &&
 const HEAT_CSS = `
 .heat-box { container-type: inline-size; }
 .heat { display: grid; grid-template-columns: minmax(0, 14rem) repeat(var(--heat-groups), minmax(0, 1fr)); gap: 2px; align-items: center; font-size: 0.75rem; line-height: 1.35; }
-.heat-group { align-self: end; padding: 0 2px 4px; text-align: center; overflow-wrap: anywhere; }
+.heat-group { align-self: end; padding-bottom: 4px; text-align: center; overflow-wrap: anywhere; }
 .heat-label { padding-right: var(--spacing-8); text-align: right; }
 .heat-cell { display: grid; place-items: center; min-height: 32px; border-radius: 3px; font-weight: 600; font-variant-numeric: tabular-nums; }
 @container (max-width: 520px) {
