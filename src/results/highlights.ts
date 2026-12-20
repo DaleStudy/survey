@@ -4,7 +4,13 @@ export interface Highlight {
   text: string
   // 근거 차트. 공유 차트 id(src/results/share.ts)와 같다. 숨긴 문항은 차트가 없어서 쓸 수 없다(highlights.test.ts).
   chart: string
+  // 본문에 근거 차트 밖의 숫자가 있을 때 그 숫자를 막대 하나로 보여 준다. 본문 순서대로 근거 차트 위(lead)나 아래(follow)에 둔다.
+  lead?: HighlightBarRef
+  follow?: HighlightBarRef
 }
+
+// 문항 차트 id 와 그 문항의 선택지 코드. 없는 차트나 선택지는 쓸 수 없다(highlights.test.ts).
+export type HighlightBarRef = { chart: string; option: string }
 
 // 회차 ID → 핵심 인사이트
 export const HIGHLIGHTS: Record<string, Highlight[]> = {
@@ -14,6 +20,8 @@ export const HIGHLIGHTS: Record<string, Highlight[]> = {
       title: 'AI가 코드 대부분을 써요',
       text: 'AI 코딩 도구를 매일 쓴다는 답이 90%였어요. AI 도구를 쓰는 사람 중 54%는 지난 한 달 동안 낸 코드의 90% 이상을 AI가 썼다고 답했어요.',
       chart: 'ai_code_share',
+      // 90%는 응답자 전체, 54%는 AI 도구를 쓰는 사람 기준이라 두 숫자를 따로 보여 준다
+      lead: { chart: 'ai_frequency', option: 'daily' },
     },
     {
       title: '빨라졌지만 검토할 코드도 늘었어요',
@@ -24,10 +32,11 @@ export const HIGHLIGHTS: Record<string, Highlight[]> = {
       title: '절반이 AI가 바꿀 일자리를 고민해요',
       text: '요즘 커리어 고민으로 50%가 AI가 바꿀 일자리를 꼽았어요. 앞으로 1년 안에 일 대부분을 AI에게 맡기고 감독하게 될 것 같다는 답도 55%였어요.',
       chart: 'career_concern',
+      follow: { chart: 'ai_outlook', option: 'delegate' },
     },
     {
       title: 'Rust를 써 보고 싶어 해요',
-      text: '지난 1년 동안 Rust를 가장 많이 썼다는 사람은 4%였지만, 내년에 더 써 보고 싶은 언어로는 39%가 Rust를 골랐어요.',
+      text: '지난 1년 동안 가장 많이 쓴 언어는 TypeScript로, 36%였어요. Rust를 가장 많이 썼다는 사람은 4%였지만, 내년에 더 써 보고 싶은 언어로는 39%가 Rust를 골랐어요.',
       chart: 'compare-language',
     },
   ],

@@ -7,7 +7,7 @@ import { ogImage } from '@/lib/og'
 import { koDate } from '@/lib/date'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
-import { HighlightChart } from '@/components/HighlightChart'
+import { HighlightBar, HighlightChart } from '@/components/HighlightChart'
 import { MyPosition } from '@/components/MyPosition'
 import { ComparisonResult, QuestionResult } from '@/components/ResultCards'
 import { UpcomingResults } from '@/components/UpcomingResults'
@@ -522,7 +522,9 @@ function Highlights({ highlights, result }: { highlights: Highlight[]; result: R
               </Heading>
               <Text style={{ lineHeight: 1.75 }}>{h.text}</Text>
             </div>
+            {h.lead && <HighlightBar result={result} bar={h.lead} />}
             <HighlightChart result={result} chart={h.chart} />
+            {h.follow && <HighlightBar result={result} bar={h.follow} />}
             <a
               href={`#${h.chart}`}
               style={{ display: 'inline-flex', gap: 'var(--spacing-4)', alignItems: 'center', alignSelf: 'flex-start', marginTop: 'auto', minHeight: 44, color: 'var(--colors-fg-brand)', fontWeight: 600, textDecoration: 'none' }}
