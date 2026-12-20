@@ -19,6 +19,8 @@ const BARS = 5
 const BARS_WIDE = 7
 // 쌓은 칸 안에 비율을 적는 최소 비율. 휴대폰 너비에서 "12%"가 들어갈 만큼이다.
 const INSIDE_MIN = 0.12
+// 쌓은 막대에 넣지 않은 선택지의 칸. 중립 칸과 같은 회색이라 빗금으로 가른다.
+const LEFT_OUT = `repeating-linear-gradient(135deg, ${RESIDUAL_FILL} 0 3px, transparent 3px 6px)`
 
 export function TotalChart({ q, strong, wide }: { q: QuestionStat; strong: Set<string>; wide?: boolean }) {
   const few = q.answered < FEW_ANSWERED
@@ -45,17 +47,17 @@ export function TotalChart({ q, strong, wide }: { q: QuestionStat; strong: Set<s
       { ...diverging.neutral, fill: LIKERT[2], onFill: LIKERT_TEXT[2] },
       ...diverging.positive.map((b, i) => ({ ...b, fill: steps[i].fill, onFill: steps[i].text })),
     ]
+    // 막대에 넣지 않은 선택지도 빗금 칸으로 끝에 둔다. 빼고 그리면 나머지 칸이 전체 폭을 나눠 가져 실제 비율보다 넓어 보인다.
     const placed = new Set(bands.flatMap((b) => b.codes))
-    const leftOut = q.options.filter((o) => !placed.has(o.code) && o.count > 0)
+    const rest = q.options.filter((o) => !placed.has(o.code) && o.count > 0)
     return (
-      <>
-        <Stack wide={wide} items={bands.map((b) => ({ key: b.label, label: b.label, share: sum(b.codes) / q.answered, text: value(sum(b.codes)), fill: b.fill, onFill: b.onFill }))} />
-        {leftOut.length > 0 && (
-          <Text size="sm" muted>
-            {leftOut.map((o) => `‘${o.label}’ ${percent(o.share)}`).join(', ')}는 막대에 넣지 않았어요.
-          </Text>
-        )}
-      </>
+      <Stack
+        wide={wide}
+        items={[
+          ...bands.map((b) => ({ key: b.label, label: b.label, share: sum(b.codes) / q.answered, text: value(sum(b.codes)), fill: b.fill, onFill: b.onFill })),
+          ...rest.map((o) => ({ key: o.code, label: o.label, share: o.count / q.answered, text: value(o.count), fill: LEFT_OUT })),
+        ]}
+      />
     )
   }
 
