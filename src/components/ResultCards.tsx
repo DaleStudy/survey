@@ -13,20 +13,8 @@ import { summarize } from '@/results/summaries'
 
 const percent = (share: number) => `${Math.round(share * 100)}%`
 
-// 한 선택지가 이만큼 넘게 골라지면 카드 머리에 큰 숫자로 적는다. 차트만으로는 "대부분이 그렇다"는 것이 한눈에 안 들어온다.
-const LEAD_SHARE = 0.75
-
-// 전체 보기에서 압도적인 선택지. 답한 사람이 적으면 몇 명의 답에 따라 비율이 크게 달라져서 큰 숫자로 내세우지 않는다.
-function leadOption(q: QuestionStat) {
-  if (q.type === 'scale' || q.answered < MIN_GROUP) return undefined
-  const top = q.options.reduce((a, b) => (b.share > a.share ? b : a), q.options[0])
-  return top && top.share >= LEAD_SHARE ? top : undefined
-}
-
 export function QuestionResult({ q, breakdown, edition }: { q: QuestionStat; breakdown?: Breakdown; edition: string }) {
   const groups = breakdown?.questions[q.id]
-  // 큰 숫자는 전체 응답 기준이라 집단별로 나눠 볼 때는 두지 않는다
-  const lead = groups ? undefined : leadOption(q)
   if (q.hidden) {
     return (
       <article style={{ ...card, flexDirection: 'row', gap: 14, alignItems: 'flex-start', padding: '20px 24px', border: 0, background: 'var(--colors-bg-neutral-hover)' }}>
@@ -58,20 +46,10 @@ export function QuestionResult({ q, breakdown, edition }: { q: QuestionStat; bre
               </span>
             </div>
           )}
-          {lead && (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', maxWidth: 180, textAlign: 'right' }}>
-              <span style={{ fontSize: '1.875rem', fontWeight: 800, lineHeight: 1.1, color: 'var(--colors-fg-brand)', fontVariantNumeric: 'tabular-nums' }}>
-                {percent(lead.share)}
-              </span>
-              <Text size="sm" weight="semibold" muted>
-                {lead.label}
-              </Text>
-            </div>
-          )}
           <ChartShareButton edition={edition} id={q.id} title={q.label} />
         </div>
       </div>
-      {/* 요약도 전체 응답 기준이라 집단별로 나눠 볼 때는 두지 않는다 */}
+      {/* 요약은 전체 응답 기준이라 집단별로 나눠 볼 때는 두지 않는다 */}
       <Summary text={groups ? undefined : summarize(edition, q.id, [q])}>
         {q.answered.toLocaleString()}명이 답했어요.{q.type === 'multi' ? ` 여러 개 고를 수 있어서 합이 ${q.answered < FEW_ANSWERED ? '답한 사람 수' : '100%'}를 넘어요.` : ''}
         {q.answered < FEW_ANSWERED ? ' 응답자 수가 적어 비율 대신 인원으로 보여 줘요.' : q.answered < MIN_GROUP ? ' 응답자 수가 적어 소수의 응답에 따라 비율이 크게 달라질 수 있어요.' : ''}
