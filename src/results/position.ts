@@ -38,7 +38,7 @@ export const METRICS: Metric[] = [
   {
     id: 'salary_change',
     name: '연봉 인상률',
-    pick: '1년 전보다 내 연봉은',
+    pick: '나의 연봉 인상률',
     descending: true,
     skip: ['new', 'no_answer'],
     below: '나보다 덜 오른 사람',
@@ -49,7 +49,7 @@ export const METRICS: Metric[] = [
   {
     id: 'weekly_hours',
     name: '주 근무 시간',
-    pick: '지난 한 달 동안 일주일 평균 근무 시간',
+    pick: '나의 주 근무 시간',
     skip: [],
     below: '나보다 짧게 일하는 사람',
     same: '나와 같은 구간',
@@ -59,7 +59,7 @@ export const METRICS: Metric[] = [
   {
     id: 'ai_code_share',
     name: 'AI가 쓴 코드 비율',
-    pick: '지난 한 달 동안 내가 낸 코드 중 AI가 쓴 코드',
+    pick: '나의 AI 코드 비율',
     skip: [],
     below: 'AI에 덜 맡기는 사람',
     same: '나와 같은 구간',
