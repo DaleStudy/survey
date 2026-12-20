@@ -141,9 +141,6 @@ function Landing() {
               <Heading level={2} wordBreak="cjk" id="why-title" style={sectionTitle}>
                 Stack Overflow 설문에서 나라를 밝힌 {ANSWERED.toLocaleString()}명 중 한국 개발자는 {KOREA}명이었어요
               </Heading>
-              <Text size="lg" style={{ lineHeight: 1.7 }}>
-                글로벌 설문으로는 한국 개발자를 알 수 없어요.
-              </Text>
             </div>
             <div
               style={{
