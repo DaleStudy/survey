@@ -44,7 +44,7 @@ const COMPARISONS_2026: Comparison[] = [
       { id: 'ai_upsides', name: '좋아진 점' },
     ],
     layout: 'diverging',
-    note: '둘 다 2개까지 골랐어요.',
+    note: '둘 다 3개까지 골랐어요.',
   },
   {
     id: 'language',
