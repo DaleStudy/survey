@@ -255,11 +255,10 @@ function Heatmap({ label, lines, groups }: { label: string; lines: { code: strin
   )
 }
 
-// 집단별 보기의 차트. 전체 응답은 TotalChart 가 그린다.
+// 집단별 보기의 차트. 전체 응답은 TotalChart 가 그린다. 숨기지 않은 집단이 하나는 있어야 한다.
 export function ResultChart({ q, breakdown, groups }: { q: QuestionStat; breakdown: Breakdown; groups: GroupStat[] }) {
   const name = (g: GroupStat) => breakdown.groups.find((b) => b.code === g.group)?.label ?? g.group
   const visible = groups.filter((g) => !g.hidden)
-  if (visible.length === 0) return <Text size="sm">모든 집단의 응답자가 적어서 집단별로는 보여 주지 않아요.</Text>
   const hidden = groups.filter((g) => g.hidden).map(name)
   // 방향이 있는 문항에서 막대에 넣지 않은 선택지
   const spec = DIVERGING[q.id]

@@ -19,9 +19,13 @@ const percent = (share: number) => `${Math.round(share * 100)}%`
 // 전체 응답의 차트는 선택지와 비율을 글자로 다 적으므로 표를 붙이지 않는다. 구간을 묶어 그린 문항만 원래 구간을 표로 보여 준다.
 // 답한 사람 수는 카드마다 적지 않는다. 비율의 기준은 결과 화면의 "어떻게 조사했나요"에 한 번 적는다.
 export function QuestionResult({ q, breakdown, edition, figure }: { q: QuestionStat; breakdown?: Breakdown; edition: string; figure?: string }) {
-  const groups = breakdown?.questions[q.id]
+  // 모든 집단을 숨긴 문항은 나눠 볼 때도 전체 응답을 보여 준다
+  const split = breakdown?.questions[q.id]
+  const groups = split?.some((g) => !g.hidden) ? split : undefined
+  const visible = groups?.filter((g) => !g.hidden)
   const summary = groups ? undefined : summarize(edition, q.id, [q])
   const note = [
+    split && !groups && '집단마다 답한 사람이 적어서 나누지 않고 전체 응답을 보여 줘요.',
     q.mean !== undefined && !groups && `평균은 5점 만점에 ${q.mean.toFixed(1)}점이에요.`,
     q.type === 'multi' && `여러 개 고를 수 있어서 합이 ${q.answered < FEW_ANSWERED ? '답한 사람 수' : '100%'}를 넘어요.`,
     q.answered < FEW_ANSWERED ? '응답자 수가 적어 비율 대신 인원으로 보여 줘요.' : q.answered < MIN_GROUP && '응답자 수가 적어 소수의 응답에 따라 비율이 크게 달라질 수 있어요.',
@@ -63,15 +67,15 @@ export function QuestionResult({ q, breakdown, edition, figure }: { q: QuestionS
         </div>
       </div>
       <CardFooter share={<ChartShareButton edition={edition} id={q.id} title={q.label} />}>
-        {(groups || isFolded(q)) && (
+        {(visible || isFolded(q)) && (
           <table style={{ marginTop: 'var(--spacing-8)', borderCollapse: 'collapse', fontSize: 14 }}>
             <thead>
               <tr>
                 <th scope="col" style={cell}>
                   선택지
                 </th>
-                {groups ? (
-                  groups.map((g) => (
+                {visible ? (
+                  visible.map((g) => (
                     <th key={g.group} scope="col" style={cell}>
                       {breakdown?.groups.find((x) => x.code === g.group)?.label}
                     </th>
@@ -90,10 +94,10 @@ export function QuestionResult({ q, breakdown, edition, figure }: { q: QuestionS
                   <th scope="row" style={{ ...cell, fontWeight: 400 }}>
                     {o.label}
                   </th>
-                  {groups ? (
-                    groups.map((g) => (
+                  {visible ? (
+                    visible.map((g) => (
                       <td key={g.group} style={cell}>
-                        {g.hidden ? '숨김' : percent(g.shares[o.code] ?? 0)}
+                        {percent(g.shares[o.code] ?? 0)}
                       </td>
                     ))
                   ) : (
