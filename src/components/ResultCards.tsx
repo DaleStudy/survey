@@ -187,7 +187,7 @@ export function ComparisonResult({ view, breakdown, edition }: { view: Compariso
 
 const card: React.CSSProperties = {
   // 공유 페이지에서 #<id> 로 들어올 때 위에 붙는 나눠 보기 막대에 가리지 않게
-  scrollMarginTop: 88,
+  scrollMarginTop: 120,
   display: 'flex',
   flexDirection: 'column',
   gap: 'var(--spacing-20)',

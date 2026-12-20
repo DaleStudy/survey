@@ -31,7 +31,7 @@ export function SiteFooter() {
           ...wrap,
           padding: 'var(--spacing-48) 24px var(--spacing-24)',
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
           gap: 'var(--spacing-32)',
         }}
       >

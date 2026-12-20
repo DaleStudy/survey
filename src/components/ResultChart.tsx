@@ -5,7 +5,7 @@ import { scaleLinear } from '@tanstack/charts/scales/linear'
 import { scaleOrdinal } from '@tanstack/charts/scales/ordinal'
 import { tooltip } from '@tanstack/charts/tooltip'
 import { Text } from 'daleui'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { type Breakdown, FEW_ANSWERED, type GroupStat, type QuestionStat } from '@/results/aggregate'
 import { type ComparisonView, groupedLines } from '@/results/comparisons'
 import { SCALE_POINTS } from '@/questions/survey'
@@ -13,7 +13,7 @@ import { COLUMNS, DIVERGING, type Band, type DivergingSpec, displayOptions, isRe
 import { BRAND, BRAND_SOFT, CATEGORICAL, HEAT, HEAT_TEXT, LIKERT, LIKERT_TEXT, RESIDUAL_FILL, ordinalSteps } from '@/lib/chartColors'
 
 // 이보다 좁은 칸에는 비율을 적지 않는다. 글자가 칸 밖으로 넘친다.
-const LIKERT_LABEL_MIN = 0.08
+const LIKERT_LABEL_MIN = 0.1
 // 집단별 누적 막대는 칸이 더 잘게 나뉘어서, 휴대폰 너비에서 이웃한 비율 글자가 붙지 않게 기준을 높인다
 const STACK_LABEL_MIN = 0.15
 
@@ -48,6 +48,17 @@ function likertLabels(rows: Row[]) {
       return r.share >= LIKERT_LABEL_MIN ? [{ ...r, at, fill: LIKERT_TEXT[i] }] : []
     })
   })
+}
+
+// 양쪽으로 쌓은 막대가 끝나는 곳까지만 축을 둔다. 100%까지 두면 막대가 절반으로 좁아져 휴대폰에서 비율 글자가 겹친다.
+function likertDomain(rows: Row[]) {
+  const n = SCALE_POINTS.length
+  const sides = rows.flatMap((_, i) => {
+    if (i % n) return []
+    const [one, two, three, four, five] = rows.slice(i, i + n).map((r) => r.share)
+    return [[one + two + three / 2, three / 2 + four + five]]
+  })
+  return scaleLinear().domain([-Math.max(0.1, ...sides.map(([l]) => l)) - 0.02, Math.max(0.1, ...sides.map(([, r]) => r)) + 0.02])
 }
 
 function likertRows(label: string, shares: Record<string, number>, scale?: { min: string; max: string }): Row[] {
@@ -297,26 +308,71 @@ function waffle(q: QuestionStat): { definition: ChartDefinition<any, any, any>; 
 
 // 집단별 보기의 히트맵. 줄은 선택지, 칸은 집단이고, 비율이 높을수록 진하다. 막대 수십 개보다 어느 집단이 무엇을 많이 골랐는지가 무늬로 보인다.
 const heatStep = (share: number) => Math.min(HEAT.length - 1, Math.floor(share * 10))
-function heatmap(lines: { label: string; shares: number[] }[], groups: string[]): { definition: ChartDefinition<any, any, any>; height: number } {
-  const rows = lines.flatMap((l) => groups.map((g, i) => ({ label: l.label, group: g, share: l.shares[i], step: String(heatStep(l.shares[i])) })))
-  return {
-    height: lines.length * 34 + 70,
-    definition: defineChart({
-      marks: [
-        cell(rows, { x: 'group', y: 'label', color: 'step', key: (d) => `${d.label}:${d.group}`, inset: 1, radius: 3 }),
-        text(rows, { x: 'group', y: 'label', key: (d) => `${d.label}:${d.group}:t`, text: (d) => percent(d.share), anchor: 'middle', fill: (d) => HEAT_TEXT[Number(d.step)], fontSize: 12, fontWeight: 600 }),
-      ],
-      scales: {
-        x: { scale: () => scaleBand<string>().padding(0), axis: { placement: 'top', tickLabels: { thin: false } } },
-        y: { scale: () => scaleBand<string>().padding(0) },
-      },
-      color: { scale: scaleOrdinal<string, string>().domain(HEAT.map((_, i) => String(i))).range(HEAT) },
-      tooltip: { use: tooltip, items: [{ channel: 'x', label: '집단', text: (p) => p.datum.group }, { channel: 'y', label: '비율', text: (p) => percent(p.datum.share) }] },
-    }),
-  }
+const isHeatmap = (q: QuestionStat) => q.type !== 'scale' && !DIVERGING[q.id] && !stackBands(q)
+// 차트 라이브러리로 그리면 긴 선택지 이름이 왼쪽을 차지해 휴대폰에서 칸의 숫자가 겹친다. 좁으면 이름을 칸 위로 올려 칸이 전체 너비를 쓰게 한다.
+const HEAT_CSS = `
+.heat-box { container-type: inline-size; }
+.heat { display: grid; grid-template-columns: minmax(0, 14rem) repeat(var(--heat-groups), minmax(0, 1fr)); gap: 2px; align-items: center; font-size: 0.75rem; line-height: 1.35; }
+.heat-group { align-self: end; padding: 0 2px 4px; text-align: center; overflow-wrap: anywhere; }
+.heat-label { padding-right: var(--spacing-8); text-align: right; }
+.heat-cell { display: grid; place-items: center; min-height: 32px; border-radius: 3px; font-weight: 600; font-variant-numeric: tabular-nums; }
+@container (max-width: 520px) {
+  .heat { grid-template-columns: repeat(var(--heat-groups), minmax(0, 1fr)); }
+  .heat-corner { display: none; }
+  .heat-label { grid-column: 1 / -1; padding: var(--spacing-8) 0 2px; text-align: left; font-size: 0.8125rem; }
+}
+`
+function Heatmap({ label, lines, groups }: { label: string; lines: { code: string; label: string; shares: number[] }[]; groups: string[] }) {
+  return (
+    <div className="heat-box">
+      <style href="heatmap" precedence="default">
+        {HEAT_CSS}
+      </style>
+      <div className="heat" role="img" aria-label={label} style={{ '--heat-groups': groups.length } as React.CSSProperties}>
+        <span className="heat-corner" />
+        {groups.map((g) => (
+          <span key={g} className="heat-group">
+            {g}
+          </span>
+        ))}
+        {lines.map((l) => (
+          <Fragment key={l.code}>
+            <span className="heat-label">{l.label}</span>
+            {l.shares.map((share, i) => (
+              <span key={groups[i]} className="heat-cell" style={{ background: HEAT[heatStep(share)], color: HEAT_TEXT[heatStep(share)] }}>
+                {percent(share)}
+              </span>
+            ))}
+          </Fragment>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function HiddenGroups({ names }: { names: string[] }) {
+  if (names.length === 0) return null
+  return (
+    <Text size="sm" muted>
+      {names.join(', ')} 집단은 응답자가 적어서 숨겼어요.
+    </Text>
+  )
 }
 
 export function ResultChart({ q, breakdown }: { q: QuestionStat; breakdown?: Breakdown }) {
+  const groups = breakdown?.questions[q.id]
+  const visible = groups?.filter((g) => !g.hidden) ?? []
+  if (visible.length === 0 || !isHeatmap(q)) return <PlotChart q={q} breakdown={breakdown} />
+  const name = (g: GroupStat) => breakdown?.groups.find((b) => b.code === g.group)?.label ?? g.group
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-8)' }}>
+      <Heatmap label={q.label} groups={visible.map(name)} lines={displayOptions(q).map((o) => ({ code: o.code, label: o.label, shares: visible.map((g) => g.shares[o.code] ?? 0) }))} />
+      <HiddenGroups names={groups!.filter((g) => g.hidden).map(name)} />
+    </div>
+  )
+}
+
+function PlotChart({ q, breakdown }: { q: QuestionStat; breakdown?: Breakdown }) {
   const groups = breakdown?.questions[q.id]
   const visibleGroups = groups?.filter((g) => !g.hidden) ?? []
   const groupLabel = (code: string) => breakdown?.groups.find((g) => g.code === code)?.label ?? code
@@ -356,7 +412,7 @@ export function ResultChart({ q, breakdown }: { q: QuestionStat; breakdown?: Bre
             }),
           ],
           scales: {
-            x: { scale: scaleLinear, nice: true, axis: { ticks: { format: (v: number) => percent(Math.abs(v)) } }, grid: true },
+            x: { scale: likertDomain(rows), axis: { ticks: { format: (v: number) => percent(Math.abs(v)) } }, grid: true },
             y: { scale: () => scaleBand<string>().padding(0.25) },
           },
           color: {
@@ -381,13 +437,6 @@ export function ResultChart({ q, breakdown }: { q: QuestionStat; breakdown?: Bre
 
     const bands = groups && stackBands(q)
     if (bands) return stackedBars(bands, visibleGroups.map((g) => ({ label: groupLabel(g.group), shares: g.shares })))
-
-    if (groups) {
-      return heatmap(
-        options.map((o) => ({ label: o.label, shares: visibleGroups.map((g) => g.shares[o.code] ?? 0) })),
-        visibleGroups.map((g) => groupLabel(g.group)),
-      )
-    }
 
     if (isWaffle(q)) return waffle(q)
 
@@ -461,11 +510,7 @@ export function ResultChart({ q, breakdown }: { q: QuestionStat; breakdown?: Bre
           {leftOut.map((o) => (groups ? `‘${o.label}’` : `‘${o.label}’ ${percent(o.share)}`)).join(', ')}는 막대에 넣지 않았어요.
         </Text>
       )}
-      {hiddenGroups.length > 0 && (
-        <Text size="sm" muted>
-          {hiddenGroups.join(', ')} 집단은 응답자가 적어서 숨겼어요.
-        </Text>
-      )}
+      <HiddenGroups names={hiddenGroups} />
     </div>
   )
 }
