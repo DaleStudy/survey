@@ -1,8 +1,8 @@
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { Heading, Icon, Tag, Text } from 'daleui'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { findEdition } from '@/editions'
-import { ctaLink, eyebrow, gradientText, heroFrame, heroImage, heroTitle } from '@/lib/brand'
+import { findEdition, shortTitle } from '@/editions'
+import { RESULTS_IMAGE, ctaLink, eyebrow, gradientText, heroFrame, heroImage, heroTitle } from '@/lib/brand'
 import { SITE_URL, ogImage } from '@/lib/og'
 import { koDate } from '@/lib/date'
 import { keepTogether } from '@/lib/text'
@@ -19,9 +19,6 @@ import { HIGHLIGHTS, type Highlight, type OptionRef, headlineOf } from '@/result
 import { availableMetrics } from '@/results/position'
 import { LEADS } from '@/results/summaries'
 
-// 결과 화면 머리의 일러스트이자 공유 미리보기 이미지(scripts/type-images.ts 의 results)
-const RESULTS_IMAGE = '/types/results.jpg'
-
 // 화면은 집계(src/results/<회차>.json)만 읽는다. 원본 응답은 여기로 오지 않는다.
 // 집계가 아직 없으면 공개일과 분석 방법을 알리는 예고 화면을 보여 준다.
 export const Route = createFileRoute('/$edition/results')({
@@ -30,9 +27,9 @@ export const Route = createFileRoute('/$edition/results')({
     const edition = findEdition(params.edition)
     if (!edition) throw notFound()
     const entry = publishedResult(params.edition)
-    if (entry) return { kind: 'result' as const, title: edition.title, result: await entry.load() }
+    if (entry) return { kind: 'result' as const, title: shortTitle(edition), result: await entry.load() }
     if (!edition.survey || !edition.resultsAt) throw notFound()
-    return { kind: 'upcoming' as const, title: edition.title, edition: { ...edition, resultsAt: edition.resultsAt } }
+    return { kind: 'upcoming' as const, title: shortTitle(edition), edition: { ...edition, resultsAt: edition.resultsAt } }
   },
   head: ({ loaderData, params }) => {
     if (!loaderData) return { meta: [{ title: '결과' }] }
@@ -355,16 +352,17 @@ function Results({ title, result }: { title: string; result: ResultSet }) {
                 </div>
               )}
             </div>
-            {/* 첫 화면에서 가장 큰 그림이라 먼저 받는다(LCP) */}
-            <figure style={{ ...heroFrame, flex: '1 1 420px', minWidth: 0 }}>
-              <img src={RESULTS_IMAGE} alt="" width={1200} height={630} fetchPriority="high" style={heroImage} />
-            </figure>
+            {headline ? (
+              <People colored={headline.outOfTen}>
+                {headline.who} {headline.answered.toLocaleString()}명 중 {headline.count.toLocaleString()}명이 {headline.answer} 답했어요.
+              </People>
+            ) : (
+              // 첫 화면에서 가장 큰 그림이라 먼저 받는다(LCP)
+              <figure style={{ ...heroFrame, flex: '1 1 420px', minWidth: 0 }}>
+                <img src={RESULTS_IMAGE} alt="" width={1200} height={630} fetchPriority="high" style={heroImage} />
+              </figure>
+            )}
           </div>
-          {headline && (
-            <People colored={headline.outOfTen}>
-              {headline.who} {headline.answered.toLocaleString()}명 중 {headline.count.toLocaleString()}명이 {headline.answer} 답했어요.
-            </People>
-          )}
         </section>
 
         <TocTabs items={toc} active={active} />
@@ -473,11 +471,11 @@ const secondaryLink: React.CSSProperties = {
 
 const optionOf = (result: ResultSet, ref: OptionRef) => result.questions.find((q) => q.id === ref.question)!.options.find((o) => o.code === ref.option)!
 
-// 제목의 "10명 중 몇 명"을 사람 10명으로 보여 준다. 실제 인원은 옆의 글로 적는다.
+// 제목의 "10명 중 몇 명"을 사람 10명으로 보여 준다. 실제 인원은 아래에 글로 적는다.
 function People({ colored, children }: { colored: number; children: React.ReactNode }) {
   return (
-    <figure style={{ width: '100%', margin: 'var(--spacing-8) 0 0', display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-16) var(--spacing-32)', alignItems: 'center' }}>
-      <div aria-hidden="true" style={{ flex: '0 1 440px', display: 'grid', gridTemplateColumns: 'repeat(10, minmax(0, 1fr))', gap: 'clamp(6px, 1vw, 14px)' }}>
+    <figure style={{ ...heroFrame, flex: '1 1 420px', minWidth: 0, padding: 'clamp(20px, 3vw, 32px)', display: 'flex', flexDirection: 'column', gap: 'var(--spacing-20)', alignItems: 'center' }}>
+      <div aria-hidden="true" style={{ width: '100%', maxWidth: 280, display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: '16px 20px' }}>
         {Array.from({ length: 10 }, (_, i) => (
           <svg key={i} viewBox="0 0 24 56" style={{ display: 'block', width: '100%', fill: i < colored ? 'var(--colors-bg-solid-brand)' : 'var(--colors-bg-neutral-active)' }}>
             <circle cx="12" cy="7" r="6.5" />
@@ -485,8 +483,8 @@ function People({ colored, children }: { colored: number; children: React.ReactN
           </svg>
         ))}
       </div>
-      <figcaption style={{ flex: '1 1 260px', minWidth: 0 }}>
-        <Text>{children}</Text>
+      <figcaption style={{ textAlign: 'center' }}>
+        <Text style={{ textWrap: 'balance', wordBreak: 'keep-all' }}>{children}</Text>
       </figcaption>
     </figure>
   )
