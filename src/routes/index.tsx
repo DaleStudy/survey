@@ -185,12 +185,9 @@ function Landing() {
 
       <section id="promise" aria-labelledby="promise-title" style={{ background: 'var(--colors-bg-brand)', borderTop: brandRule, borderBottom: brandRule }}>
         <div style={section}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)', maxWidth: 720 }}>
-            <p style={eyebrow}>약속</p>
-            <Heading level={2} wordBreak="cjk" id="promise-title" style={sectionTitle}>
-              커뮤니티 설문조사라서 안심할 수 있어요
-            </Heading>
-          </div>
+          <Heading level={2} wordBreak="cjk" id="promise-title" style={sectionTitle}>
+            커뮤니티 설문조사라서 안심할 수 있어요
+          </Heading>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 'var(--spacing-20)' }}>
             {PROMISES.map((p) => (
               <li
