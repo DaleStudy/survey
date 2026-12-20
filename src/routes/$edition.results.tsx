@@ -525,13 +525,15 @@ function Highlights({ highlights, result }: { highlights: Highlight[]; result: R
     const el = list.current
     if (!el) return
     // 넓은 화면에서는 네 장이 다 보인다. 폭이 줄면 사라진 카드만 알려 오므로, 보이는 카드를 모아 두고 그중 첫 장을 고른다.
+    // isIntersecting 은 가장자리만 걸친 옆 카드에도 참인 브라우저가 있어서 보이는 비율로 가른다.
+    const ENOUGH = 0.6
     const seen = new Set<number>()
     const observer = new IntersectionObserver(
       (entries) => {
-        for (const e of entries) seen[e.isIntersecting ? 'add' : 'delete'](Number((e.target as HTMLElement).dataset.index))
+        for (const e of entries) seen[e.intersectionRatio >= ENOUGH ? 'add' : 'delete'](Number((e.target as HTMLElement).dataset.index))
         if (seen.size) setCurrent(Math.min(...seen))
       },
-      { root: el, threshold: 0.6 },
+      { root: el, threshold: ENOUGH },
     )
     for (const li of el.children) observer.observe(li)
     return () => observer.disconnect()
