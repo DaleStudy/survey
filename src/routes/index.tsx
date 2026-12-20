@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { Heading, Icon, Tag, Text } from 'daleui'
+import { Heading, Icon, Text } from 'daleui'
 import { EditionTimeline } from '@/components/EditionTimeline'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
@@ -50,7 +50,6 @@ function Landing() {
   const open = openEditions()[0]
   // 응답을 받는 회차가 없으면 가장 최근에 공개한 결과로 안내한다
   const latest = EDITIONS.find((e) => publishedResult(e.id))
-  const latestTotal = latest && publishedResult(latest.id)?.total
   const share = KOREA / GLOBAL
   return (
     <div style={{ background: 'var(--colors-app-bg)', color: 'var(--colors-fg-neutral)' }}>
@@ -58,7 +57,6 @@ function Landing() {
 
       <section style={{ ...wrap, padding: '40px 24px 96px', display: 'flex', flexDirection: 'column', gap: 32, alignItems: 'center' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center', textAlign: 'center' }}>
-          {!open && latest && <Tag tone="brand">{latest.id} 결과 공개</Tag>}
           <Heading level={1} wordBreak="cjk" style={heroTitle}>
             {/* 좁은 화면에서는 두 덩어리 사이에서 줄을 바꾼다 */}
             <span style={{ display: 'inline-block' }}>
@@ -87,25 +85,27 @@ function Landing() {
               왜 하나요?
             </a>
           </div>
-          <ul
-            style={{
-              listStyle: 'none',
-              margin: 0,
-              padding: 0,
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'center',
-              gap: 'var(--spacing-8) var(--spacing-24)',
-              fontSize: '0.9375rem',
-              color: 'var(--colors-fg-neutral-placeholder)',
-            }}
-          >
-            {open?.opensAt && <Fact icon="calendar">{koDate(open.opensAt)}부터</Fact>}
-            {open && <Fact icon="clock">10분 안팎</Fact>}
-            {!open && latestTotal && <Fact icon="users">{latestTotal.toLocaleString()}명 참여</Fact>}
-            <Fact icon="eyeOff">로그인·이메일 없이 익명</Fact>
-            <Fact icon="globe">결과는 모두 공개</Fact>
-          </ul>
+          {/* 참여할 사람에게 알릴 것이라 응답을 받는 동안에만 둔다 */}
+          {open && (
+            <ul
+              style={{
+                listStyle: 'none',
+                margin: 0,
+                padding: 0,
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'center',
+                gap: 'var(--spacing-8) var(--spacing-24)',
+                fontSize: '0.9375rem',
+                color: 'var(--colors-fg-neutral-placeholder)',
+              }}
+            >
+              {open.opensAt && <Fact icon="calendar">{koDate(open.opensAt)}부터</Fact>}
+              <Fact icon="clock">10분 안팎</Fact>
+              <Fact icon="eyeOff">로그인·이메일 없이 익명</Fact>
+              <Fact icon="globe">결과는 모두 공개</Fact>
+            </ul>
+          )}
         </div>
         <figure style={heroBelow(450)}>
           <img src="/types/home.jpg" alt="" width={1200} height={630} style={heroImage} />
