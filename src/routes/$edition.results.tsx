@@ -5,6 +5,7 @@ import { findEdition } from '@/editions'
 import { ctaLink, eyebrow, heroImage } from '@/lib/brand'
 import { ogImage } from '@/lib/og'
 import { koDate } from '@/lib/date'
+import { keepPercent } from '@/lib/text'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
 import { HighlightBar, HighlightChart } from '@/components/HighlightChart'
@@ -573,8 +574,7 @@ function Highlights({ highlights, result }: { highlights: Highlight[]; result: R
                 <span style={{ color: 'var(--colors-fg-brand)', marginRight: 8 }}>{String(i + 1).padStart(2, '0')}</span>
                 {h.title}
               </Heading>
-              {/* "90%였어요"가 % 뒤에서 나뉘지 않게 줄바꿈을 막는 글자(U+2060)를 끼운다 */}
-              <Text style={{ lineHeight: 1.75 }}>{h.text.replace(/%(?=[가-힣])/g, '%\u2060')}</Text>
+              <Text style={{ lineHeight: 1.75 }}>{keepPercent(h.text)}</Text>
             </div>
             {h.lead && <HighlightBar result={result} bar={h.lead} />}
             <HighlightChart result={result} chart={h.chart} />

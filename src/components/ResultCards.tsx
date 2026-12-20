@@ -2,10 +2,12 @@ import { Heading, Icon, Text } from 'daleui'
 import { CopyStatus } from '@/components/CopyStatus'
 import { CompareChart, ResultChart } from '@/components/ResultChart'
 import { SITE_URL } from '@/lib/og'
+import { keepPercent } from '@/lib/text'
 import { useShare } from '@/lib/useShare'
 import { type Breakdown, FEW_ANSWERED, MIN_GROUP, type QuestionStat } from '@/results/aggregate'
 import { type ComparisonView, groupedLines } from '@/results/comparisons'
 import { displayOptions } from '@/results/order'
+import { summarize } from '@/results/summaries'
 
 // 결과 화면과 차트 공유 페이지가 함께 쓰는 카드. 집계(ResultSet)만 읽는다.
 
@@ -41,15 +43,9 @@ export function QuestionResult({ q, breakdown, edition }: { q: QuestionStat; bre
   return (
     <article id={q.id} style={card}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-12) var(--spacing-24)', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-        <div style={{ flex: '1 1 200px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <Heading level={3} size={5} wordBreak="cjk" style={{ lineHeight: 1.4 }}>
-            {q.label}
-          </Heading>
-          <Text size="sm" muted>
-            {q.answered.toLocaleString()}명이 답했어요.{q.type === 'multi' ? ` 여러 개 고를 수 있어서 합이 ${q.answered < FEW_ANSWERED ? '답한 사람 수' : '100%'}를 넘어요.` : ''}
-            {q.answered < FEW_ANSWERED ? ' 응답자 수가 적어 비율 대신 인원으로 보여 줘요.' : q.answered < MIN_GROUP ? ' 응답자 수가 적어 소수의 응답에 따라 비율이 크게 달라질 수 있어요.' : ''}
-          </Text>
-        </div>
+        <Heading level={3} size={5} wordBreak="cjk" style={{ flex: '1 1 200px', lineHeight: 1.4 }}>
+          {q.label}
+        </Heading>
         <div style={{ display: 'flex', gap: 'var(--spacing-16)', alignItems: 'flex-start', marginLeft: 'auto' }}>
           {q.mean !== undefined && (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
@@ -75,6 +71,11 @@ export function QuestionResult({ q, breakdown, edition }: { q: QuestionStat; bre
           <ChartShareButton edition={edition} id={q.id} title={q.label} />
         </div>
       </div>
+      {/* 요약도 전체 응답 기준이라 집단별로 나눠 볼 때는 두지 않는다 */}
+      <Summary text={groups ? undefined : summarize(edition, q.id, [q])}>
+        {q.answered.toLocaleString()}명이 답했어요.{q.type === 'multi' ? ` 여러 개 고를 수 있어서 합이 ${q.answered < FEW_ANSWERED ? '답한 사람 수' : '100%'}를 넘어요.` : ''}
+        {q.answered < FEW_ANSWERED ? ' 응답자 수가 적어 비율 대신 인원으로 보여 줘요.' : q.answered < MIN_GROUP ? ' 응답자 수가 적어 소수의 응답에 따라 비율이 크게 달라질 수 있어요.' : ''}
+      </Summary>
       <ResultChart q={q} breakdown={breakdown} />
       <details style={{ paddingTop: 14, borderTop: '1px solid var(--colors-bg-neutral-hover)' }}>
         <summary style={{ cursor: 'pointer', fontSize: 14, fontWeight: 600 }}>표로 보기</summary>
@@ -124,6 +125,18 @@ export function QuestionResult({ q, breakdown, edition }: { q: QuestionStat; bre
   )
 }
 
+// 질문 아래의 요약과, 그 밑에 작게 두는 답한 사람 수
+function Summary({ text, children }: { text?: string; children: React.ReactNode }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: -10 }}>
+      {text && <Text style={{ lineHeight: 1.7 }}>{keepPercent(text)}</Text>}
+      <Text size="sm" muted>
+        {children}
+      </Text>
+    </div>
+  )
+}
+
 // 여러 문항을 한 차트로. 집단별 보기를 골라도 전체 응답으로 그린다.
 export function ComparisonResult({ view, breakdown, edition }: { view: ComparisonView; breakdown?: Breakdown; edition: string }) {
   const { comparison, series } = view
@@ -136,19 +149,17 @@ export function ComparisonResult({ view, breakdown, edition }: { view: Compariso
         )
   return (
     <article id={`compare-${comparison.id}`} style={card}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div style={{ display: 'flex', gap: 'var(--spacing-12)', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-          <Heading level={3} size={5} wordBreak="cjk" style={{ lineHeight: 1.4 }}>
-            {comparison.title}
-          </Heading>
-          <ChartShareButton edition={edition} id={`compare-${comparison.id}`} title={comparison.title} />
-        </div>
-        <Text size="sm" muted>
-          {series.map((s) => `${s.name} ${s.q.answered.toLocaleString()}명`).join(' · ')}이 답했어요.
-          {comparison.note && ` ${comparison.note}`}
-          {breakdown && ' 집단별로 나누지 않은 전체 응답이에요.'}
-        </Text>
+      <div style={{ display: 'flex', gap: 'var(--spacing-12)', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+        <Heading level={3} size={5} wordBreak="cjk" style={{ lineHeight: 1.4 }}>
+          {comparison.title}
+        </Heading>
+        <ChartShareButton edition={edition} id={`compare-${comparison.id}`} title={comparison.title} />
       </div>
+      <Summary text={summarize(edition, `compare-${comparison.id}`, series.map((s) => s.q))}>
+        {series.map((s) => `${s.name} ${s.q.answered.toLocaleString()}명`).join(' · ')}이 답했어요.
+        {comparison.note && ` ${comparison.note}`}
+        {breakdown && ' 집단별로 나누지 않은 전체 응답이에요.'}
+      </Summary>
       <CompareChart view={view} />
       <details style={{ paddingTop: 14, borderTop: '1px solid var(--colors-bg-neutral-hover)' }}>
         <summary style={{ cursor: 'pointer', fontSize: 14, fontWeight: 600 }}>표로 보기</summary>
