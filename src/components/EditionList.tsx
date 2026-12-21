@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Tag, Text } from 'daleui'
-import { EDITIONS, isClosed } from '@/editions'
+import { NextEdition } from '@/components/NextEdition'
+import { EDITIONS, isClosed, openEditions } from '@/editions'
 import { koDate as day } from '@/lib/date'
 import { publishedResult } from '@/results'
 
@@ -16,11 +17,26 @@ const action: React.CSSProperties = {
   textDecoration: 'none',
 }
 const primary: React.CSSProperties = { ...action, border: 0, background: 'var(--colors-bg-solid-brand)', color: 'var(--colors-fg-solid-brand)' }
+const row: React.CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: 'var(--spacing-16) var(--spacing-24)',
+  alignItems: 'center',
+  padding: 'var(--spacing-24) 28px',
+  borderRadius: 'var(--radii-lg)',
+  border: '1px solid var(--colors-bg-neutral-hover)',
+}
 
 // 모든 회차를 최근 것부터. 회차마다 지금 할 수 있는 일(참여, 결과 보기)로 간다. 설문은 회차 페이지에서 연다.
+// 응답을 받는 회차가 없으면 맨 위에 다음 회차 자리(NextEdition)를 둔다.
 export function EditionList() {
   return (
     <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-12)' }}>
+      {openEditions().length === 0 && (
+        <li>
+          <NextEdition />
+        </li>
+      )}
       {EDITIONS.map((e) => {
         const result = publishedResult(e.id)
         const open = e.survey && !isClosed(e)
@@ -34,18 +50,7 @@ export function EditionList() {
               ? `${day(e.resultsAt)}에 결과를 공개해요`
               : '결과를 준비하고 있어요'
         return (
-          <li
-            key={e.id}
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: 'var(--spacing-16) var(--spacing-24)',
-              alignItems: 'center',
-              padding: 'var(--spacing-24) 28px',
-              borderRadius: 'var(--radii-lg)',
-              border: `1px solid ${open ? 'var(--colors-border-brand)' : 'var(--colors-bg-neutral-hover)'}`,
-            }}
-          >
+          <li key={e.id} style={{ ...row, borderColor: open ? 'var(--colors-border-brand)' : 'var(--colors-bg-neutral-hover)' }}>
             <div style={{ flex: '1 1 320px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-8)', alignItems: 'center' }}>
                 {open && <Tag tone="success">응답 받는 중</Tag>}

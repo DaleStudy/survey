@@ -8,6 +8,7 @@ import { koDate } from '@/lib/date'
 import { keepTogether } from '@/lib/text'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
+import { NextEdition } from '@/components/NextEdition'
 import { MyPosition } from '@/components/MyPosition'
 import { BigPercent, ComparisonResult, QuestionResult } from '@/components/ResultCards'
 import { UpcomingResults } from '@/components/UpcomingResults'
@@ -443,6 +444,7 @@ function Results({ result }: { result: ResultSet }) {
                   이름, 이메일, 로그인 정보는 수집하지 않았고 만 14세 이상만 참여했어요. 응답자가 적은 집단은 누군지 짐작할 수 없게 나눠 보기에서 숨겼어요.
                 </Text>
               </section>
+              <NextEdition />
             </div>
           </div>
         </div>
