@@ -5,7 +5,7 @@
 import { mkdir } from 'node:fs/promises'
 import { Resvg } from '@resvg/resvg-js'
 import { $ } from 'bun'
-import { findEdition } from '@/editions'
+import { findEdition, resultsTitle } from '@/editions'
 import { BRAND, BRAND_SOFT, CATEGORICAL, RESIDUAL_FILL } from '@/lib/chartColors'
 import { SCALE_POINTS } from '@/questions/survey'
 import { FEW_ANSWERED, type ResultSet } from '@/results/aggregate'
@@ -20,7 +20,8 @@ const file = Bun.file(`src/results/${edition}.json`)
 if (!(await file.exists())) throw new Error(`src/results/${edition}.json 이 없어요. bun run results ${edition} 로 먼저 만들어요.`)
 const result = (await file.json()) as ResultSet
 // 예시 회차는 운영에서 빠지므로(src/editions.ts) 제목을 찾지 못하면 회차 id 를 쓴다
-const editionTitle = findEdition(edition)?.title ?? `${edition} 달레 스터디 개발자 설문조사`
+const found = findEdition(edition)
+const editionTitle = found ? resultsTitle(found) : `${edition} 한국 개발자 설문조사`
 
 await mkdir(out, { recursive: true })
 await mkdir(`public/og/${edition}/results`, { recursive: true })
