@@ -6,13 +6,12 @@
     "questions": "bun scripts/questions.ts",
     "dev": "bun run questions && vite dev --port 3000",
     "build": "bun run questions && vite build",
-    "test": "bun run questions && tsc --noEmit && bun test",
-    "deploy": "bun run build && wrangler deploy",
-    "cf-typegen": "wrangler types",
+    "test": "bun run questions && cf workers types && tsc --noEmit && bun test",
+    "deploy": "bun run build && cf deploy --prebuilt",
     "db:generate": "drizzle-kit generate",
-    "db:migrate:local": "wrangler d1 migrations apply survey --local",
-    "db:migrate:remote": "wrangler d1 migrations apply survey --remote",
-    "db:migrate:preview": "wrangler d1 migrations apply survey-preview --remote --env migrate-preview",
+    "db:migrate:local": "cf d1 migrations apply 5b7f5ecb-24de-4b7e-b3b9-3c50f8265c42 --dir drizzle --local",
+    "db:migrate:remote": "cf d1 migrations apply 5b7f5ecb-24de-4b7e-b3b9-3c50f8265c42 --dir drizzle",
+    "db:migrate:preview": "cf d1 migrations apply 28d5a9d6-3e57-48e5-bd91-3e17227f360f --dir drizzle",
     "export": "bun run questions && bun scripts/export.ts",
     "results": "bun run questions && bun scripts/results.ts"
   },
@@ -27,17 +26,17 @@
     "react-dom": "^19.3.0"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.61.0",
+    "@cloudflare/vite-plugin": "^2.0.0",
     "@resvg/resvg-js": "^2.6.2",
     "@tanstack/router-plugin": "^1.168.40",
     "@types/node": "^22.20.3",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.1",
+    "cf": "^1.4.0",
     "drizzle-kit": "^0.31.10",
     "typescript": "^7.0.2",
     "vite": "^8.3.0",
-    "vite-tsconfig-paths": "^6.1.1",
-    "wrangler": "^4.142.0"
+    "vite-tsconfig-paths": "^6.1.1"
   }
 }
