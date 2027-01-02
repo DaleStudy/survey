@@ -2,13 +2,12 @@ node_modules
 .DS_Store
 dist
 .tanstack
-.wrangler
+.cloudflare
 .output
 
 .dev.vars*
 
 # Generated
-worker-configuration.d.ts
 src/routeTree.gen.ts
 
 # Generated from questions/*.yaml

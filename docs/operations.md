@@ -25,10 +25,10 @@
 
 ## D1 저장 위치
 
-`survey` 는 `apac` 위치 힌트로 만들었고 주 저장소는 홍콩(`HKG`)이다. 동의 화면과 처리방침의 국외 보관 안내(홍콩)가 이 값에 기대므로, 바뀌면 두 곳을 고친다. 확인:
+`survey` 는 `apac` 위치 힌트로 만들었고 주 저장소는 홍콩(`HKG`)이다. 동의 화면과 처리방침의 국외 보관 안내(홍콩)가 이 값에 기대므로, 바뀌면 두 곳을 고친다. 확인(운영 D1 ID 는 `cloudflare.config.ts` 의 `DB`):
 
 ```bash
-npx wrangler d1 execute survey --remote --command "select 1" --json   # served_by_colo
+bunx cf d1 query <운영 D1 ID> --sql "select 1"   # served_by_colo
 ```
 
 ## 원본 응답 삭제
@@ -36,5 +36,5 @@ npx wrangler d1 execute survey --remote --command "select 1" --json   # served_b
 회차의 `deleteAt` 은 동의 화면과 처리방침에 공개한 원본 삭제일이다. 자동으로 지우는 작업이 없으므로 그날 운영진이 지운다. 집계(`src/results/<회차>.json`)와 공개용 익명 데이터는 남긴다.
 
 ```bash
-npx wrangler d1 execute survey --remote --command "DELETE FROM responses WHERE edition = '<회차>'"
+bunx cf d1 query <운영 D1 ID> --sql "DELETE FROM responses WHERE edition = '<회차>'"
 ```

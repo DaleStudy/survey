@@ -17,10 +17,9 @@
 
 ```bash
 bun install
-bun run cf-typegen          # worker-configuration.d.ts 생성. 처음 받았을 때와 wrangler.jsonc 를 바꾼 뒤
 bun run dev                 # Dev server on port 3000
 bun run build
-bun run test                # 문항 생성 + tsc --noEmit + bun test
+bun run test                # 문항 생성 + 바인딩 타입 생성(cf workers types) + tsc --noEmit + bun test
 bun run db:generate --name <desc>   # 스키마 변경 후 마이그레이션 생성
 bun run db:migrate:local    # 로컬 D1 마이그레이션 (운영과 미리보기는 배포 워크플로가 적용한다)
 bun run export <회차>       # 운영 D1 원본 응답을 exports/<회차>-responses-<날짜>.csv 로 (git 무시, 공개 금지)
@@ -40,13 +39,13 @@ bun scripts/results-og.ts <회차> <임시 폴더>   # 차트 공유 페이지 o
 - 익명 설문이다. 로그인이 없고, 응답자를 알아볼 수 있는 값은 스키마에 칸을 두지 않는 것으로 지킨다. 개발자 유형도 브라우저에서만 계산한다. 서버와 브라우저에 무엇을 두는지는 `docs/data-model.md`.
 - 결과 화면은 `src/results/<회차>.json` 만 읽고 원본 응답을 모른다(집계 규칙은 `docs/data-model.md`). 전체 응답은 축 없이 HTML 로(`src/components/TotalChart.tsx`), 집단별 보기와 문항 비교는 TanStack Charts 로(`src/components/ResultChart.tsx`) 그리고, 보기 기준은 `?by=` 에 남는다. 차트마다 공유 페이지(`/<회차>/results/<id>`, 전체 응답 기준)가 있고, 어떤 차트를 공유할지는 `src/results/share.ts` 가 정한다. 맨 위의 핵심 인사이트은 집계를 보고 사람이 써서 `src/results/highlights.ts` 에 회차별로 둔다. 첫 화면의 제목(`HEADLINES`)도 거기 있다. 차트 카드의 질문 아래에 두는 한두 문장 요약과 주제마다 크게 보여 주는 대표 문항(`LEADS`)은 `src/results/summaries.ts` 에 쓰고, 숫자는 선택지 코드로 자리만 두어 집계에서 채운다. 차트 색은 dataviz 검증 스크립트를 통과한 값이다.
 - 선택지에 `code: other`(기타)가 있는 문항은 "기타"를 고르면 직접 적을 수 있다. 다음 회차 선택지를 고르는 데 쓴다(`docs/research/2026-11-trend-tracking.md`).
-- 제출은 Turnstile 로 막는다. 위젯은 마지막 문항 화면에만 띄운다 — 토큰이 5분이면 만료된다. 서버(`submitResponse`)는 저장 전에 `verifyTurnstile`(`src/lib/turnstile.ts`)로 `success`·action `survey_submit`·호스트 이름을 확인하고, 하나라도 어긋나면 거절한다(fail closed). 허용 호스트는 `wrangler.jsonc` 의 `TURNSTILE_HOSTNAMES`(운영에는 localhost 를 넣지 않는다)이고, 점으로 시작하는 항목(`.survey.dalestudy.com`)은 미리보기 주소를 위해 하위 도메인을 모두 받는다.
+- 제출은 Turnstile 로 막는다. 위젯은 마지막 문항 화면에만 띄운다 — 토큰이 5분이면 만료된다. 서버(`submitResponse`)는 저장 전에 `verifyTurnstile`(`src/lib/turnstile.ts`)로 `success`·action `survey_submit`·호스트 이름을 확인하고, 하나라도 어긋나면 거절한다(fail closed). 허용 호스트는 `cloudflare.config.ts` 의 `TURNSTILE_HOSTNAMES`(운영에는 localhost 를 넣지 않는다)이고, 점으로 시작하는 항목(`.survey.dalestudy.com`)은 미리보기 주소를 위해 하위 도메인을 모두 받는다.
 - 운영진은 `/admin` 에서 회차별 응답 수와 원본 응답을 읽기만 한다. 고치거나 지우는 기능과 SQL 입력창은 두지 않는다. 인증은 직접 만들지 않고 Cloudflare Access 가 `/admin` 을 잠근다. Access 는 잠근 경로로 가는 요청에만 토큰을 붙이므로 데이터는 서버 함수가 아니라 `/admin/api/*`(회차 요약 `summary`, 원본 전체 `responses`)가 주고, 요청마다 `verifyAccessToken`(`src/lib/access.ts`)으로 확인해 하나라도 어긋나면 거절한다(fail closed). 원본 응답은 회차 단위로 한 번에 받아 브라우저에서 거르고 정렬한다. 로컬에서는 토큰이 없어 늘 거절되므로 미리보기에서 확인한다. 접근 대상은 처리방침과 맞물린다(`docs/operations.md`).
 
 ## 작업 방식
 
 - 변경은 브랜치를 만들어 PR 로 올린다. `main` 에 직접 push 하지 않는다.
-- PR 마다 `preview.yml` 이 테스트를 돌리고, 같은 저장소 브랜치면 `pr-<번호>.survey.dalestudy.com` 에 미리보기를 띄운다. 미리보기는 운영 바인딩을 물려받지 않아서 `wrangler.jsonc` 의 `previews` 블록에 따로 적는다(D1 은 미리보기끼리 함께 쓰는 `survey-preview`).
+- PR 마다 `preview.yml` 이 테스트를 돌리고, 같은 저장소 브랜치면 `pr-<번호>.survey.dalestudy.com` 에 미리보기를 띄운다. 미리보기 바인딩은 `cloudflare.config.ts` 의 `ctx.isPreview` 분기에 따로 적는다(D1 은 미리보기끼리 함께 쓰는 `survey-preview`).
 - `main` 에 병합하면 `deploy.yml` 이 운영 D1 마이그레이션을 먼저 적용한 뒤 배포한다. 미리보기도 배포 직전에 마이그레이션을 적용하므로, 마이그레이션은 이전 코드가 그대로 돌아가는 변경이어야 한다(칸을 지우는 순서는 `docs/data-model.md`).
 
 ## 문서 규칙
